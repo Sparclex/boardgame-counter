@@ -36,5 +36,12 @@ test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', asyn
   await offline.goto('/neu/skull-king')
   await expect(offline.getByRole('heading', { name: 'Skull King' })).toBeVisible()
   // Nachweis, dass wirklich kein Netz da ist.
-  expect(await offline.evaluate(() => fetch('/nicht-im-cache').then(() => 'online', () => 'offline'))).toBe('offline')
+  expect(
+    await offline.evaluate(() =>
+      fetch('/nicht-im-cache').then(
+        () => 'online',
+        () => 'offline',
+      ),
+    ),
+  ).toBe('offline')
 })

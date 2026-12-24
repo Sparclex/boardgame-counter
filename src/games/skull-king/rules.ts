@@ -155,7 +155,9 @@ function validateBonuses(results: PlayerResult[], config: SkullKingConfig): stri
   // Ein Stich hat eine Karte je Hand.
   const otherHands = results.length - 1 + (hasGhost(config, results.length) ? 1 : 0)
   if (otherHands < 6 && total('pirateBySkullKing') > otherHands) {
-    problems.push(`In einem Stich fängt der Skull King höchstens ${otherHands} ${otherHands === 1 ? 'Pirat' : 'Piraten'}.`)
+    problems.push(
+      `In einem Stich fängt der Skull King höchstens ${otherHands} ${otherHands === 1 ? 'Pirat' : 'Piraten'}.`,
+    )
   }
   if (total('skullKingByMermaid') === 1 && total('mermaidByPirate') === 2) {
     problems.push('Eine der beiden Meerjungfrauen hat den Skull King gefangen, also fing ein Pirat höchstens eine.')

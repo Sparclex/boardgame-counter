@@ -1,6 +1,16 @@
 import { createRandom, playSkullKingRound, playTichuRound } from '../simulator'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, expectTichuRound, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
+import {
+  enterBids,
+  enterTichu,
+  enterTricks,
+  expectTichuRound,
+  expectTotals,
+  openRound,
+  saveRound,
+  setStepper,
+  startGame,
+} from './steps'
 
 // Der Simulator zählt die Punkte aus gespielten Karten. Die App muss auf dieselben Zahlen kommen.
 
@@ -20,7 +30,9 @@ for (const [highestCard, count, seed] of [
   [14, 8, 2034],
   [13, 4, 14],
 ] as const) {
-  test(`Skull King mit Karten bis ${highestCard} zu ${count}: simulierte Partie über die Oberfläche`, async ({ page }) => {
+  test(`Skull King mit Karten bis ${highestCard} zu ${count}: simulierte Partie über die Oberfläche`, async ({
+    page,
+  }) => {
     test.setTimeout(180_000)
     const random = createRandom(seed)
     const names = ['Eva', 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan', 'Kim', 'Leo'].slice(0, count)
@@ -32,8 +44,14 @@ for (const [highestCard, count, seed] of [
       const byName = (value: (result: (typeof results)[number]) => number) =>
         Object.fromEntries(results.map((result, i) => [names[i], value(result)]))
       await openRound(page, round)
-      await enterBids(page, byName((result) => result.bid))
-      await enterTricks(page, byName((result) => result.tricks))
+      await enterBids(
+        page,
+        byName((result) => result.bid),
+      )
+      await enterTricks(
+        page,
+        byName((result) => result.tricks),
+      )
       for (const [i, { bid, tricks, captures, points }] of results.entries()) {
         const name = names[i] ?? ''
         // Bei verfehlter Ansage gibt es kein Bonusfeld.
@@ -51,7 +69,7 @@ for (const [highestCard, count, seed] of [
       await expectTotals(page, Object.fromEntries(names.map((name, i) => [name, format(totals[i] ?? 0)])))
     }
     if (count === 5) expect(usedBonuses.size).toBe(BONUSES.length)
-    if (highestCard === 13) expect([...usedBonuses].sort()).toEqual([3, 4])
+    if (highestCard === 13) expect([...usedBonuses].sort((a, b) => a - b)).toEqual([3, 4])
     const best = Math.max(...totals)
     const winner = names[totals.indexOf(best)] ?? ''
     await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText(`Sieg: ${winner}`)

@@ -6,7 +6,7 @@ Zählt Punkte für **Tichu** und **Skull King** (Karten bis 13 oder bis 14) auf 
 
 ## Entwickeln
 
-Node ab 22.12.
+Node 22.18, 24.11 oder ab 26. Dev-Server, Build, Tests, Lint und Format laufen über [Vite+](https://viteplus.dev/); die Konfiguration steht in `vite.config.ts`.
 
 ```sh
 npm ci
@@ -16,7 +16,9 @@ npm run dev
 | Befehl | Zweck |
 | --- | --- |
 | `npm run typecheck` | TypeScript |
-| `npm run lint` | ESLint, inklusive Modulgrenzen |
+| `npm run lint` | Oxlint, inklusive Typen und Modulgrenzen |
+| `npm run format` | formatiert den Code mit Oxfmt |
+| `npx vp check` | Format, Lint und Typen in einem Schritt |
 | `npm run test` | Unit- und Datenbanktests |
 | `npm run build` | statischer Build nach `dist/` |
 | `npm run build:pages` | Build für GitHub Pages unter `/boardgame-counter/` |

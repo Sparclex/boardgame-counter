@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import * as sk from './rules'
 import type { Bonuses, PlayerResult, SkullKingRound } from './rules'
 
@@ -28,7 +28,12 @@ describe('Skull King: Beispielrechnungen aus docs/RULES.md', () => {
     ['Runde 9 mit 8 Spielern: 8 Karten zählen', result(0, 0), 8, 80],
     ['Morgan: gelbe 14 und Skull King', result(1, 1, { standard14: 1, skullKingByMermaid: 1 }), 3, 70],
     ['Ryan: Bonus verfällt bei verfehlter Ansage', result(2, 1, { standard14: 1 }), 5, -10],
-    ['jede Bonusart einzeln gewichtet', result(4, 4, { standard14: 3, black14: 1, mermaidByPirate: 2, pirateBySkullKing: 1 }), 9, 80 + 30 + 20 + 40 + 30],
+    [
+      'jede Bonusart einzeln gewichtet',
+      result(4, 4, { standard14: 3, black14: 1, mermaidByPirate: 2, pirateBySkullKing: 1 }),
+      9,
+      80 + 30 + 20 + 40 + 30,
+    ],
   ])('%s', (_name, player, cards, points) => {
     expect(sk.scoreResult(player, cards, { highestCard: 14 })).toBe(points)
   })
@@ -72,7 +77,12 @@ describe('Skull King: Rundenprüfung', () => {
   })
 
   it('erlaubt die Höchstwerte und lehnt Boni ohne Stich ab', () => {
-    const most = round(5, result(3, 3, { pirateBySkullKing: 2, standard14: 3 }), result(2, 2, { mermaidByPirate: 2, black14: 1 }), result(0, 0))
+    const most = round(
+      5,
+      result(3, 3, { pirateBySkullKing: 2, standard14: 3 }),
+      result(2, 2, { mermaidByPirate: 2, black14: 1 }),
+      result(0, 0),
+    )
     expect(sk.validateRound(most, 4, table(3))).toEqual([])
     const noTrick = round(5, result(5, 5), result(0, 0, { black14: 1 }), result(0, 0))
     expect(sk.validateRound(noTrick, 4, table(3))).toHaveLength(1)
@@ -92,10 +102,16 @@ describe('Skull King: Spielende', () => {
   })
 
   it('verlangt bei Gleichstand Zusatzrunden mit frei gewählter Kartenzahl', () => {
-    expect(sk.getGameStatus(tiedGame, table(3))).toMatchObject({ state: 'active', notice: expect.any(String) })
+    expect(sk.getGameStatus(tiedGame, table(3))).toMatchObject({
+      state: 'active',
+      notice: expect.any(String),
+    })
     const extra = round(4, result(0, 0), result(1, 1), result(3, 3))
     expect(sk.validateRound(extra, 10, table(3))).toEqual([])
-    expect(sk.getGameStatus([...tiedGame, extra], table(3))).toEqual({ state: 'finished', winnerId: 'p3' })
+    expect(sk.getGameStatus([...tiedGame, extra], table(3))).toEqual({
+      state: 'finished',
+      winnerId: 'p3',
+    })
   })
 
   it('ignoriert einen Gleichstand hinter der Spitze', () => {

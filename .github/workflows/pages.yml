@@ -27,8 +27,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
+      - run: npx vp check
       - run: npm run test
       - run: npm run build:pages
       - uses: actions/configure-pages@v6

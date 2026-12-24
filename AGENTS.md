@@ -7,7 +7,8 @@ Offlinefähiger Punktezähler für Tichu und Skull King (Karten bis 13 von Schmi
 ```sh
 npm ci
 npm run dev
-npm run verify                    # Typecheck, Lint, Unit-Tests, Build, E2E (rund 6 Minuten)
+npm run verify                    # Format, Lint, Typen, Unit-Tests, Build, E2E (rund 8 Minuten)
+npx vp check --fix                # formatiert und behebt Lint-Fehler
 npx playwright install --with-deps chromium webkit   # einmalig; im Orb erledigt es .agents/setup
 ```
 
@@ -30,6 +31,7 @@ npx playwright install --with-deps chromium webkit   # einmalig; im Orb erledigt
 - Jede Änderung an Sessions läuft über `src/data/sessions.ts` in einer Dexie-Transaktion.
 - Unklare Regel: nicht raten, sondern in `docs/RULES.md` als offen festhalten.
 - Kein Backend, keine Secrets, keine Plugin-Plattform, keine Regelvarianten ohne Auftrag.
+- Vite, Vitest, Oxlint und Oxfmt kommen aus Vite+ (`vite-plus`) und stehen in `vite.config.ts`. Tests importieren aus `vite-plus/test`. Keines der Werkzeuge einzeln installieren.
 - UI-Bausteine kommen von shadcn/ui mit Base UI: `npx shadcn@latest add <name>`, Farben über die Variablen in `src/index.css`. Neue Komponenten in `src/components/ui/` auf mindestens 44 px anpassen und unbenutzte löschen.
 - Oberfläche auf Deutsch, Schweizer Schreibweise (ss). Touch-Ziele mindestens 44 px.
 - `TASKS.md` nach jedem Schritt nachführen. Push und Deployment nur mit Freigabe; ein Push auf `main` im Remote `github` veröffentlicht die App.

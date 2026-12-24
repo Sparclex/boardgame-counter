@@ -37,8 +37,14 @@ const skullKingDeck = (highestCard: 13 | 14): Card[] => [
   ...(['green', 'purple', 'yellow', 'black'] as const).flatMap((suit) =>
     Array.from({ length: highestCard }, (_, i): Card => ({ kind: 'suit', suit, value: i + 1 })),
   ),
-  ...(['pirate', 'pirate', 'pirate', 'pirate', 'pirate', 'tigress', 'king'] as const).map((kind): Card => ({ kind, value: 0 })),
-  ...(['mermaid', 'mermaid', 'escape', 'escape', 'escape', 'escape', 'escape'] as const).map((kind): Card => ({ kind, value: 0 })),
+  ...(['pirate', 'pirate', 'pirate', 'pirate', 'pirate', 'tigress', 'king'] as const).map((kind): Card => ({
+    kind,
+    value: 0,
+  })),
+  ...(['mermaid', 'mermaid', 'escape', 'escape', 'escape', 'escape', 'escape'] as const).map((kind): Card => ({
+    kind,
+    value: 0,
+  })),
 ]
 
 /** Position der Karte, die den Stich gewinnt. Die Tigerin liegt schon als Pirat oder Flucht da. */
@@ -75,7 +81,11 @@ export function playSkullKingRound(
   const seats = hasGhost ? 3 : playerCount
   const deck = random.shuffle(skullKingDeck(highestCard))
   const hands = Array.from({ length: seats }, (_, seat) => deck.slice(seat * cards, (seat + 1) * cards))
-  const won = Array.from({ length: seats }, () => ({ tricks: 0, bonus: 0, captures: [0, 0, 0, 0, 0] as SkullKingResult['captures'] }))
+  const won = Array.from({ length: seats }, () => ({
+    tricks: 0,
+    bonus: 0,
+    captures: [0, 0, 0, 0, 0] as SkullKingResult['captures'],
+  }))
 
   let leader = random.below(playerCount)
   for (let n = 0; n < cards; n++) {
@@ -110,7 +120,8 @@ export function playSkullKingRound(
     ]
     winner.tricks += 1
     winner.captures = winner.captures.map((sum, i) => sum + (captured[i] as number)) as SkullKingResult['captures']
-    winner.bonus += captured[0] * 10 + captured[1] * 20 + captured[2] * 20 + captured[3] * 30 + captured[4] * (isSchmidt ? 50 : 40)
+    winner.bonus +=
+      captured[0] * 10 + captured[1] * 20 + captured[2] * 20 + captured[3] * 30 + captured[4] * (isSchmidt ? 50 : 40)
   }
 
   return won.slice(0, playerCount).map(({ tricks, bonus, captures }) => {

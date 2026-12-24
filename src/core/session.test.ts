@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { registry } from '../games/registry'
 import { NewerSchemaError, migrateSession } from './migrations'
 import { openSession } from './open-session'
@@ -17,7 +17,10 @@ describe('Registry', () => {
     const next = { ...tichu, rulesVersion: 'v2', scoreRound: () => ({ A: 1, B: 1 }) }
     const both = createRegistry([tichu, next])
     expect(both.catalog).toEqual([next])
-    expect(openSession(tichuSession(), both)).toMatchObject({ kind: 'ok', totals: { A: 165, B: 35 } })
+    expect(openSession(tichuSession(), both)).toMatchObject({
+      kind: 'ok',
+      totals: { A: 165, B: 35 },
+    })
     expect(() => createRegistry([tichu, tichu])).toThrow()
   })
 })
@@ -35,7 +38,10 @@ describe('openSession', () => {
 
   it('wertet Skull-King-Spiele der ersten Regelversion unverändert', () => {
     // 20 + 10 für die farbige 14 + 40 für den Skull King
-    expect(openSession(skullKingSession(), registry)).toMatchObject({ kind: 'ok', totals: { p1: 70, p2: 10, p3: -10 } })
+    expect(openSession(skullKingSession(), registry)).toMatchObject({
+      kind: 'ok',
+      totals: { p1: 70, p2: 10, p3: -10 },
+    })
   })
 
   it('gibt Punktgleichen denselben Rang', () => {
@@ -54,7 +60,11 @@ describe('openSession', () => {
 
   it('zählt Runden hinter einem durch Korrektur vorgezogenen Spielende', () => {
     const session = tichuSession()
-    const double = { kind: 'double', firstOut: 'a1', calls: { a1: 'none', a2: 'none', b1: 'none', b2: 'none' } }
+    const double = {
+      kind: 'double',
+      firstOut: 'a1',
+      calls: { a1: 'none', a2: 'none', b1: 'none', b2: 'none' },
+    }
     const opened = openSession({ ...session, rounds: Array.from({ length: 7 }, () => double) }, registry)
     expect(opened).toMatchObject({ kind: 'ok', roundsAfterEnd: 2 })
   })

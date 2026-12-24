@@ -15,7 +15,11 @@ export async function startGame(page: Page, game: 'Tichu' | 'Skull King', names:
   if (await answer.isVisible()) await answer.click()
   await expect(fields.first()).toBeVisible()
   while ((await fields.count()) < names.length) await page.getByRole('button', { name: 'Spieler hinzufügen' }).click()
-  while ((await fields.count()) > names.length) await page.getByRole('button', { name: /entfernen$/ }).last().click()
+  while ((await fields.count()) > names.length)
+    await page
+      .getByRole('button', { name: /entfernen$/ })
+      .last()
+      .click()
   for (const [index, name] of names.entries()) await fields.nth(index).fill(name)
   await page.getByRole('button', { name: 'Spiel starten' }).click()
   if (game === 'Tichu') await expectTichuRound(page, 1)
@@ -55,7 +59,7 @@ export async function setStepper(page: Page, label: string, target: number) {
   const group = page.getByRole('group', { name: label, exact: true })
   const value = group.getByRole('status')
   if ((await value.textContent()) === '–') await group.getByRole('button', { name: /weniger$/ }).click()
-  for (let current = Number(await value.textContent()); current !== target; ) {
+  for (let current = Number(await value.textContent()); current !== target;) {
     const step = current < target ? 1 : -1
     await group.getByRole('button', { name: step > 0 ? /mehr$/ : /weniger$/ }).click()
     current += step

@@ -6,7 +6,17 @@ import { join } from 'node:path'
 import { startServer } from '../../scripts/serve.mjs'
 import { skullKingSession } from '../../src/core/test-sessions'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, expectTichuRound, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
+import {
+  enterBids,
+  enterTichu,
+  enterTricks,
+  expectTichuRound,
+  expectTotals,
+  openRound,
+  saveRound,
+  setStepper,
+  startGame,
+} from './steps'
 
 const TEAMS = ['Anna', 'Ben', 'Cleo', 'Dan']
 
@@ -41,7 +51,10 @@ test('zwei Tabs: Eine neue Runde überschreibt keine, die inzwischen eingetragen
   // Zuerst beide öffnen: Sonst übernimmt das zweite Tab den Zwischenstand des ersten.
   await openRound(page, 1)
   await openRound(other, 1)
-  for (const [tab, winner] of [[page, 'Eva'], [other, 'Finn']] as const) {
+  for (const [tab, winner] of [
+    [page, 'Eva'],
+    [other, 'Finn'],
+  ] as const) {
     const values = { Eva: 0, Finn: 0, Gina: 0, [winner]: 1 }
     await enterBids(tab, values)
     await enterTricks(tab, values)
@@ -70,10 +83,11 @@ test('voller Speicher: Die Meldung erscheint einmal, die Eingabe bleibt stehen',
   await startGame(page, 'Tichu', TEAMS)
   await expectTichuRound(page, 1)
   await page.evaluate(() => {
-    IDBObjectStore.prototype.put = () => {
+    const fail = () => {
       throw new DOMException('voll', 'QuotaExceededError')
     }
-    IDBObjectStore.prototype.add = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = fail
+    IDBObjectStore.prototype.add = fail
   })
   await enterTichu(page, { firstOut: 'Anna' })
   // Schon der Zwischenstand scheitert, danach das Speichern mit derselben Meldung.
@@ -92,7 +106,9 @@ test('Ein Export mit 1000 grossen Spielen lässt sich wieder importieren', async
   const bonuses = { standard14: 0, black14: 0, mermaidByPirate: 0, pirateBySkullKing: 0, skullKingByMermaid: 0 }
   const rounds = [1, 2, 3, 4, 5, 6, 7, 8, 8, 8].map((cardsDealt) => ({
     cardsDealt,
-    results: Object.fromEntries(players.map(({ id }, i) => [id, { bid: 0, tricksWon: i === 0 ? cardsDealt : 0, bonuses }])),
+    results: Object.fromEntries(
+      players.map(({ id }, i) => [id, { bid: 0, tricksWon: i === 0 ? cardsDealt : 0, bonuses }]),
+    ),
   }))
   await page.goto('/')
   await expect(page.getByRole('list', { name: 'Neues Spiel' })).toBeVisible()

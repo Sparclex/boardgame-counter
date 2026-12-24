@@ -2,7 +2,16 @@ import { readFile, writeFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { skullKingSession, tichuSession, unknownSession } from '../../src/core/test-sessions'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, expectTichuRound, expectTotals, openRound, saveRound, startGame } from './steps'
+import {
+  enterBids,
+  enterTichu,
+  enterTricks,
+  expectTichuRound,
+  expectTotals,
+  openRound,
+  saveRound,
+  startGame,
+} from './steps'
 
 async function exportBackup(page: Page): Promise<string> {
   await page.goto('/einstellungen')

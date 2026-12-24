@@ -19,10 +19,16 @@ const matches = (pattern, path) => (pattern.endsWith('/*') ? path.startsWith(pat
 
 /** `getRoot` wird je Anfrage gelesen; Tests spielen so ein Update ein. */
 export async function startServer(getRoot, port = 0) {
-  const { headers = [], redirects = [] } = parse(await readFile(resolve(import.meta.dirname, '../netlify.toml'), 'utf8'))
+  const { headers = [], redirects = [] } = parse(
+    await readFile(resolve(import.meta.dirname, '../netlify.toml'), 'utf8'),
+  )
   const server = http.createServer(async (request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname))
-    const load = (file) => readFile(join(getRoot(), file)).then((body) => ({ file, body }), () => null)
+    const load = (file) =>
+      readFile(join(getRoot(), file)).then(
+        (body) => ({ file, body }),
+        () => null,
+      )
     const rewrite = redirects.find((rule) => rule.status === 200 && matches(rule.from, path))
     const found = (await load(path === '/' ? '/index.html' : path)) ?? (rewrite && (await load(rewrite.to)))
     for (const rule of headers.filter((rule) => matches(rule.for, path))) {

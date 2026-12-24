@@ -10,7 +10,12 @@ async function checkScreen(page: Page, name: string) {
     // Zählt Zeilen als zu klein, die beim Scrollen halb hinter der unteren Leiste liegen. Die Grösse prüfen wir unten.
     .disableRules(['target-size'])
     .analyze()
-  expect.soft(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), name).toEqual([])
+  expect
+    .soft(
+      axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`),
+      name,
+    )
+    .toEqual([])
 
   // Reine Beschriftungen über einem Eingabefeld zählen nicht; das Feld selbst ist gross genug.
   const targets =
@@ -24,7 +29,9 @@ async function checkScreen(page: Page, name: string) {
   )
   expect.soft(tooSmall, `${name}: Touch-Ziele unter 44 px`).toEqual([])
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
   expect.soft(overflow, `${name}: Seite breiter als der Bildschirm`).toBe(0)
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${test.info().title}-${name}.png` })
 }

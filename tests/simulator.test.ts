@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Player } from '../src/core/session'
 import * as skullKing from '../src/games/skull-king/rules'
 import * as tichu from '../src/games/tichu/rules'
@@ -26,7 +26,9 @@ describe('Gegenprobe mit simulierten Partien', () => {
           ),
         }
         expect(skullKing.validateRound(round, index, context)).toEqual([])
-        expect(Object.values(skullKing.scoreRound(round, index, context))).toEqual(played.map((result) => result.points))
+        expect(Object.values(skullKing.scoreRound(round, index, context))).toEqual(
+          played.map((result) => result.points),
+        )
       }
     }
   })
@@ -37,7 +39,10 @@ describe('Gegenprobe mit simulierten Partien', () => {
     const context = { players, config: tichu.createInitialConfig(players) }
     for (let i = 0; i < 20_000; i++) {
       const { firstOut, calls, cards, points } = playTichuRound(random)
-      const base = { firstOut: `s${firstOut}`, calls: Object.fromEntries(calls.map((call, seat) => [`s${seat}`, call])) }
+      const base = {
+        firstOut: `s${firstOut}`,
+        calls: Object.fromEntries(calls.map((call, seat) => [`s${seat}`, call])),
+      }
       const round = tichu.tichuRoundSchema.parse(
         cards === undefined ? { kind: 'double', ...base } : { kind: 'cards', teamACardPoints: cards, ...base },
       )

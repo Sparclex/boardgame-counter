@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createBackup, parseBackup } from '../core/backup'
 import { skullKingSession, tichuSession, unknownSession } from '../core/test-sessions'
 import { registry } from '../games/registry'
@@ -39,7 +39,10 @@ describe('Runden', () => {
   })
 
   it('legt bei doppeltem Speichern nur eine Runde an', async () => {
-    const saves = await Promise.allSettled([store.addRound('tichu-1', 0, round(60)), store.addRound('tichu-1', 0, round(60))])
+    const saves = await Promise.allSettled([
+      store.addRound('tichu-1', 0, round(60)),
+      store.addRound('tichu-1', 0, round(60)),
+    ])
     expect(saves.map((save) => save.status)).toEqual(['fulfilled', 'rejected'])
     expect(await rounds()).toHaveLength(1)
   })

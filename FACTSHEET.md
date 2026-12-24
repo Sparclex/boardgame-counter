@@ -5,7 +5,7 @@ Stand: 17.12.2026 | Status: verbindliche MVP-Spezifikation
 Mobile-first, installierbare, vollständig offline nutzbare Board-Game-Punktezähler-PWA. MVP unterstützt **Tichu** und **Skull King**. Weitere Spiele später als separate, intern registrierte Spielmodule. Kein Backend, keine Accounts, keine Cloud-Synchronisation, keine Store-Veröffentlichung im MVP.
 
 ## Technologiestack
-React + TypeScript + Vite 8; Tailwind CSS und ausgewählte shadcn/ui-/Radix-Komponenten; Dexie/IndexedDB; Zod; Vitest; Playwright; vite-plugin-pwa/Workbox; Git/GitHub; statisches Netlify-Hosting (`npm run build`, `dist`). Optional später Capacitor. Hermes Agent + DeepSeek V4.1 Flash als Entwicklungsworkflow.
+React + TypeScript + Vite+ (Vite 8, Vitest, Oxlint, Oxfmt); Tailwind CSS und Komponenten von shadcn/ui auf Base UI; Dexie/IndexedDB; Zod; Playwright; vite-plugin-pwa/Workbox; Git/GitHub; statisches Netlify-Hosting (`npm run build`, `dist`). Optional später Capacitor. Hermes Agent + DeepSeek V4.1 Flash als Entwicklungsworkflow.
 
 ## Architekturentscheidung
 **Modularer Monolith, keine externe Plugin-Plattform.** Gemeinsamer Core für Spielkatalog, Sessions, Spieler, Persistenz, Backup, Navigation und UI; pro Spiel ein eigenständiges Modul für Regeln, Konfiguration, Eingabemaske, Validierung, Wertung und Spielende.

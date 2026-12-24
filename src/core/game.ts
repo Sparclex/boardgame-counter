@@ -17,9 +17,7 @@ export interface Party {
 export type Scores = Record<string, number>
 
 /** `finished` ohne `winnerId` ist ein Gleichstand. */
-export type GameStatus =
-  | { state: 'active'; notice?: string }
-  | { state: 'finished'; winnerId?: string }
+export type GameStatus = { state: 'active'; notice?: string } | { state: 'finished'; winnerId?: string }
 
 /** Ausgabe des Spiels am Tisch. Die Antwort gilt für alle künftigen Spiele. */
 export interface EditionQuestion {

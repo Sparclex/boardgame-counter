@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import * as tichu from './rules'
 import type { Call, TichuRound } from './rules'
 
 const players = ['a1', 'a2', 'b1', 'b2'].map((id) => ({ id, name: id.toUpperCase() }))
 const context = { players, config: tichu.createInitialConfig(players) }
 
-const calls = (called: Record<string, Call> = {}) => ({ a1: 'none', a2: 'none', b1: 'none', b2: 'none', ...called }) as const
+const calls = (called: Record<string, Call> = {}) =>
+  ({ a1: 'none', a2: 'none', b1: 'none', b2: 'none', ...called }) as const
 const cards = (teamACardPoints: number, firstOut = 'a1', called?: Record<string, Call>): TichuRound => ({
   kind: 'cards',
   teamACardPoints,
@@ -48,7 +49,10 @@ describe('Tichu: Eingaben', () => {
   })
 
   it('lehnt ein Team mit doppeltem Spieler ab', () => {
-    const config = { ...context.config, teams: { A: ['a1', 'a1'], B: ['b1', 'b2'] } } as tichu.TichuConfig
+    const config = {
+      ...context.config,
+      teams: { A: ['a1', 'a1'], B: ['b1', 'b2'] },
+    } as tichu.TichuConfig
     expect(tichu.validateSetup({ config, players })).toHaveLength(1)
   })
 })
@@ -58,24 +62,43 @@ describe('Tichu: Spielende', () => {
 
   it('endet genau beim Zielwert', () => {
     expect(tichu.getGameStatus([...doubles('a1', 4), cards(95)], context).state).toBe('active') // 895
-    expect(tichu.getGameStatus(doubles('a1', 5), context)).toEqual({ state: 'finished', winnerId: 'A' })
+    expect(tichu.getGameStatus(doubles('a1', 5), context)).toEqual({
+      state: 'finished',
+      winnerId: 'A',
+    })
   })
 
   it('erreichen beide das Ziel, gewinnt die höhere Punktzahl', () => {
     // A 950, B 950, danach 55 : 145 → 1005 : 1095
-    const rounds = [...doubles('a1', 4), ...doubles('b1', 4), cards(50), cards(50), cards(50), cards(55, 'b1', { b1: 'small' })]
+    const rounds = [
+      ...doubles('a1', 4),
+      ...doubles('b1', 4),
+      cards(50),
+      cards(50),
+      cards(50),
+      cards(55, 'b1', { b1: 'small' }),
+    ]
     expect(tichu.calculateTotals(rounds, context)).toEqual({ A: 1005, B: 1095 })
     expect(tichu.getGameStatus(rounds, context)).toEqual({ state: 'finished', winnerId: 'B' })
   })
 
   it('geht bei Gleichstand über dem Ziel weiter', () => {
     const tied = [...doubles('a1', 5), ...doubles('b1', 5)]
-    expect(tichu.getGameStatus(tied, context)).toMatchObject({ state: 'active', notice: expect.any(String) })
-    expect(tichu.getGameStatus([...tied, cards(45)], context)).toEqual({ state: 'finished', winnerId: 'B' })
+    expect(tichu.getGameStatus(tied, context)).toMatchObject({
+      state: 'active',
+      notice: expect.any(String),
+    })
+    expect(tichu.getGameStatus([...tied, cards(45)], context)).toEqual({
+      state: 'finished',
+      winnerId: 'B',
+    })
   })
 
   it('beachtet einen anderen Zielwert', () => {
     const config = { ...context.config, targetScore: 500 }
-    expect(tichu.getGameStatus(doubles('b1', 3), { players, config })).toEqual({ state: 'finished', winnerId: 'B' })
+    expect(tichu.getGameStatus(doubles('b1', 3), { players, config })).toEqual({
+      state: 'finished',
+      winnerId: 'B',
+    })
   })
 })

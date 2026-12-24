@@ -34,7 +34,11 @@ function RoundEditor({ opened, roundIndex, draft }: { opened: OpenedSession; rou
   const back = `/spiel/${session.id}`
 
   return (
-    <Page title={isNew ? `Runde ${roundIndex + 1}` : `Runde ${roundIndex + 1} korrigieren`} subtitle={game.name} back={back}>
+    <Page
+      title={isNew ? `Runde ${roundIndex + 1}` : `Runde ${roundIndex + 1} korrigieren`}
+      subtitle={game.name}
+      back={back}
+    >
       <RoundForm
         opened={opened}
         roundIndex={roundIndex}

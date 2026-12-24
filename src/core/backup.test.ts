@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { registry } from '../games/registry'
 import { createBackup, parseBackup, planImport } from './backup'
 import { skullKingSession, tichuSession, unknownSession } from './test-sessions'
@@ -9,16 +9,25 @@ const parse = (text: string) => parseBackup(text, registry)
 describe('Backup', () => {
   it('überträgt beide Spiele und unbekannte Regelwerke verlustfrei', () => {
     const sessions = [tichuSession(), skullKingSession(), unknownSession()]
-    expect(parse(createBackup(sessions, EXPORTED_AT))).toEqual({ exportedAt: EXPORTED_AT, sessions })
+    expect(parse(createBackup(sessions, EXPORTED_AT))).toEqual({
+      exportedAt: EXPORTED_AT,
+      sessions,
+    })
   })
 
   const broken = { ...tichuSession(), rounds: [{ kind: 'cards', teamACardPoints: 63 }] }
   const [firstRound] = skullKingSession().rounds as { results: { p3: object } }[]
   const surplusTrick = {
     ...skullKingSession(),
-    rounds: [{ ...firstRound, results: { ...firstRound?.results, p3: { ...firstRound?.results.p3, tricksWon: 1 } } }],
+    rounds: [
+      {
+        ...firstRound,
+        results: { ...firstRound?.results, p3: { ...firstRound?.results.p3, tricksWon: 1 } },
+      },
+    ],
   }
-  const file = (change: object) => JSON.stringify({ ...JSON.parse(createBackup([tichuSession()], EXPORTED_AT)), ...change })
+  const file = (change: object) =>
+    JSON.stringify({ ...JSON.parse(createBackup([tichuSession()], EXPORTED_AT)), ...change })
 
   it.each([
     ['kein JSON', '{', 'kein gültiges JSON'],
@@ -37,8 +46,14 @@ describe('Backup', () => {
 describe('planImport', () => {
   it('trennt neue, gleiche und abweichende Spiele', () => {
     const changed = { ...tichuSession(), rounds: [] }
-    const reordered = Object.fromEntries(Object.entries(skullKingSession()).reverse()) as ReturnType<typeof skullKingSession>
+    const reordered = Object.fromEntries(Object.entries(skullKingSession()).reverse()) as ReturnType<
+      typeof skullKingSession
+    >
     const plan = planImport([tichuSession(), skullKingSession()], [changed, reordered, unknownSession()])
-    expect(plan).toEqual({ added: [unknownSession()], identical: [reordered], conflicting: [changed] })
+    expect(plan).toEqual({
+      added: [unknownSession()],
+      identical: [reordered],
+      conflicting: [changed],
+    })
   })
 })

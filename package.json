@@ -4,18 +4,19 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:pages": "vite build --base=/boardgame-counter/ && cp dist/index.html dist/404.html",
+    "dev": "vp dev",
+    "build": "vp build",
+    "build:pages": "vp build --base=/boardgame-counter/ && cp dist/index.html dist/404.html",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings 0",
-    "test": "vitest run",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "test": "vp test run",
     "test:e2e": "npm run build && playwright test",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run test:e2e"
+    "verify": "vp check && npm run test && npm run test:e2e"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -31,25 +32,23 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "eslint": "^10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.9",
-    "globals": "^17.15.1",
     "smol-toml": "^1.9.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "~6.0",
-    "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.6",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2",
+    "vite-plus": "1.12.0",
     "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
   }
 }
