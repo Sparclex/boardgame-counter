@@ -1,0 +1,68 @@
+import { expect, type Page } from '@playwright/test'
+
+export async function startGame(page: Page, game: 'Tichu' | 'Skull King', names: string[]) {
+  await page.goto('/')
+  await page.getByRole('link', { name: game }).click()
+  const fields = page.getByRole('textbox', { name: /^Spieler / })
+  await expect(fields.first()).toBeVisible()
+  while ((await fields.count()) < names.length) await page.getByRole('button', { name: 'Spieler hinzufügen' }).click()
+  while ((await fields.count()) > names.length) await page.getByRole('button', { name: /entfernen$/ }).last().click()
+  for (const [index, name] of names.entries()) await fields.nth(index).fill(name)
+  await page.getByRole('button', { name: 'Spiel starten' }).click()
+  await expect(page.getByRole('button', { name: 'Runde 1 eintragen' })).toBeVisible()
+}
+
+export async function openRound(page: Page, round: number) {
+  await page.getByRole('button', { name: `Runde ${round} eintragen` }).click()
+  await expect(page.getByRole('heading', { name: `Runde ${round}`, exact: true })).toBeVisible()
+}
+
+interface TichuRound {
+  firstOut: string
+  calls?: Record<string, 'Tichu' | 'Grosses'>
+  /** Kartenpunkte von Team A; ohne Angabe Doppelsieg. */
+  cards?: number
+}
+
+export async function enterTichu(page: Page, { firstOut, calls = {}, cards }: TichuRound) {
+  for (const [player, call] of Object.entries(calls)) {
+    await page.getByRole('group', { name: `Ansage ${player}` }).getByRole('radio', { name: call }).check()
+  }
+  await page.getByRole('group', { name: 'Zuerst fertig' }).getByRole('radio', { name: firstOut }).check()
+  if (cards === undefined) await page.getByRole('radio', { name: 'Doppelsieg' }).check()
+  else await page.getByRole('slider').fill(String(cards))
+}
+
+/** Stellt einen Zähler über seine Tasten ein, wie am Tisch. */
+export async function setStepper(page: Page, label: string, target: number) {
+  const group = page.getByRole('group', { name: label, exact: true })
+  const value = group.getByRole('status')
+  if ((await value.textContent()) === '–') await group.getByRole('button', { name: /weniger$/ }).click()
+  for (let current = Number(await value.textContent()); current !== target; ) {
+    const step = current < target ? 1 : -1
+    await group.getByRole('button', { name: step > 0 ? /mehr$/ : /weniger$/ }).click()
+    current += step
+    await expect(value).toHaveText(String(current))
+  }
+}
+
+export async function enterBids(page: Page, bids: Record<string, number>) {
+  for (const [player, bid] of Object.entries(bids)) await setStepper(page, `Ansage ${player}`, bid)
+  await page.getByRole('button', { name: 'Weiter zu den Stichen' }).click()
+  await expect(page.getByRole('heading', { name: 'Gewonnene Stiche' })).toBeVisible()
+}
+
+export async function enterTricks(page: Page, tricks: Record<string, number>) {
+  for (const [player, count] of Object.entries(tricks)) await setStepper(page, `Stiche ${player}`, count)
+}
+
+export async function saveRound(page: Page) {
+  await page.getByRole('button', { name: 'Runde speichern' }).click()
+  await expect(page.getByRole('button', { name: /^Rückgängig/ })).toBeVisible()
+}
+
+export async function expectTotals(page: Page, totals: Record<string, string>) {
+  for (const [party, points] of Object.entries(totals)) {
+    await expect(page.getByTestId(`total-${party}`)).toHaveText(points)
+  }
+}

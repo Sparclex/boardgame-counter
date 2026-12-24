@@ -1,0 +1,70 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { enterBids, enterTichu, enterTricks, openRound, saveRound, startGame } from './steps'
+
+/** Prüft einen Bildschirm auf Barrierefreiheit, Touch-Ziele und Breite und legt einen Screenshot ab. */
+async function checkScreen(page: Page, name: string) {
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  expect.soft(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), name).toEqual([])
+
+  const tooSmall = await page.locator('button, a, summary, label, input:not([type=radio])').evaluateAll((elements) =>
+    elements
+      .filter((element) => element.checkVisibility())
+      .map((element) => ({ box: element.getBoundingClientRect(), html: element.outerHTML.slice(0, 120) }))
+      .filter(({ box }) => box.width < 44 || box.height < 44)
+      .map(({ box, html }) => `${Math.round(box.width)}×${Math.round(box.height)} ${html}`),
+  )
+  expect.soft(tooSmall, `${name}: Touch-Ziele unter 44 px`).toEqual([])
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect.soft(overflow, `${name}: Seite breiter als der Bildschirm`).toBe(0)
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-${test.info().title}-${name}.png` })
+}
+
+const LONG = 'Maximiliane-Theodora'
+
+for (const { title, colorScheme, viewport } of [
+  { title: 'hell-412', colorScheme: 'light', viewport: { width: 412, height: 915 } },
+  { title: 'dunkel-320', colorScheme: 'dark', viewport: { width: 320, height: 640 } },
+] as const) {
+  test.describe(() => {
+    test.use({ colorScheme, viewport, reducedMotion: 'reduce' })
+
+    test(title, async ({ page }) => {
+      test.slow()
+      await page.goto('/neu/tichu')
+      await checkScreen(page, 'tichu-setup')
+      await startGame(page, 'Tichu', [LONG, 'Ben', 'Cleo', 'Dan'])
+      await openRound(page, 1)
+      await enterTichu(page, { firstOut: 'Ben', calls: { Ben: 'Grosses', Dan: 'Tichu' }, cards: 65 })
+      await checkScreen(page, 'tichu-runde')
+      await saveRound(page)
+      await openRound(page, 2)
+      await enterTichu(page, { firstOut: 'Cleo' })
+      await saveRound(page)
+      await checkScreen(page, 'tichu-tafel')
+
+      const names = [LONG, 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan', 'Kim', 'Leo']
+      await startGame(page, 'Skull King', names)
+      await openRound(page, 1)
+      await checkScreen(page, 'skull-king-ansagen')
+      await enterBids(page, Object.fromEntries(names.map((name, index) => [name, index === 0 ? 1 : 0])))
+      await enterTricks(page, Object.fromEntries(names.map((name, index) => [name, index === 0 ? 1 : 0])))
+      await page.getByText(`Bonus ${LONG}`).click()
+      await checkScreen(page, 'skull-king-stiche')
+      await saveRound(page)
+      await checkScreen(page, 'skull-king-tafel')
+      await page.getByRole('button', { name: 'Spiel beenden' }).click()
+      await checkScreen(page, 'dialog')
+      await page.getByRole('button', { name: 'Beenden', exact: true }).click()
+      await expect(page.getByRole('region', { name: 'Ergebnis' })).toBeVisible()
+      await checkScreen(page, 'skull-king-ergebnis')
+
+      await page.goto('/')
+      await expect(page.getByRole('region', { name: 'Verlauf' })).toBeVisible()
+      await checkScreen(page, 'start')
+      await page.goto('/backup')
+      await checkScreen(page, 'backup')
+    })
+  })
+}
