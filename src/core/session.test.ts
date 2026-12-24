@@ -33,6 +33,11 @@ describe('openSession', () => {
     })
   })
 
+  it('wertet Skull-King-Spiele der ersten Regelversion unverändert', () => {
+    // 20 + 10 für die farbige 14 + 40 für den Skull King
+    expect(openSession(skullKingSession(), registry)).toMatchObject({ kind: 'ok', totals: { p1: 70, p2: 10, p3: -10 } })
+  })
+
   it('gibt Punktgleichen denselben Rang', () => {
     const opened = openSession({ ...skullKingSession(), rounds: [] }, registry)
     expect(opened.kind === 'ok' && opened.standings.map((standing) => standing.rank)).toEqual([1, 1, 1])

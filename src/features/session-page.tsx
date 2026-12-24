@@ -93,7 +93,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
   )
 
   return (
-    <Page title={game.name} subtitle={game.rulesLabel} back="/">
+    <Page title={game.name} back="/">
       {finished && <Result opened={opened} />}
       {!finished && gameStatus.state === 'active' && gameStatus.notice && (
         <p role="status" className="rounded-2xl border border-control bg-surface p-4 font-medium">
@@ -102,8 +102,8 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
       )}
       {roundsAfterEnd > 0 && (
         <p role="status" className="rounded-2xl border border-control bg-surface p-4 font-medium">
-          Nach einer Korrektur war das Spiel schon nach Runde {session.rounds.length - roundsAfterEnd} entschieden. Spätere
-          Runden zählen weiter mit. Lösche sie, falls sie nicht gelten sollen.
+          Das Spiel war schon nach Runde {session.rounds.length - roundsAfterEnd} entschieden. Lösche spätere Runden, falls
+          sie nicht zählen sollen.
         </p>
       )}
 
@@ -122,7 +122,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
           <ConfirmDialog
             trigger={<Button variant="secondary">Letzte Runde löschen</Button>}
             title={`Runde ${session.rounds.length} löschen?`}
-            description="Die Punkte werden neu berechnet. Du kannst das rückgängig machen."
+            description="Du kannst das rückgängig machen."
             confirmLabel="Runde löschen"
             onConfirm={() => void run(() => deleteLastRound(session.id))}
           />
@@ -131,7 +131,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
           <ConfirmDialog
             trigger={<Button variant="secondary">Spiel beenden</Button>}
             title="Spiel jetzt beenden?"
-            description="Der aktuelle Stand gilt als Ergebnis. Du kannst das Spiel später fortsetzen."
+            description="Du kannst es später fortsetzen."
             confirmLabel="Beenden"
             onConfirm={() => void endGame()}
           />
@@ -177,8 +177,8 @@ function ArchivedSession({ session, problems }: { session: Session; problems?: s
     <Page title={session.gameId} subtitle={`Regelwerk ${session.rulesVersion}`} back="/">
       <p className="font-medium">
         {problems
-          ? 'Die Daten dieses Spiels sind ungültig. Es bleibt gespeichert und im Export enthalten.'
-          : 'Diese App-Version kennt das Regelwerk nicht. Das Spiel bleibt unverändert als Archiv gespeichert und ist im Export enthalten.'}
+          ? 'Die Daten dieses Spiels sind ungültig.'
+          : 'Diese App-Version kennt das Regelwerk nicht.'}
       </p>
       <Problems items={[...(problems ?? []), ...(error ? [error] : [])]} />
       <p>
@@ -208,7 +208,7 @@ function DeleteSession({ session, run }: { session: Session; run: ReturnType<typ
     <ConfirmDialog
       trigger={<Button variant="danger">Spiel löschen</Button>}
       title="Spiel löschen?"
-      description="Alle Runden dieses Spiels gehen verloren. Das lässt sich nicht rückgängig machen."
+      description="Das lässt sich nicht rückgängig machen."
       confirmLabel="Endgültig löschen"
       onConfirm={() => void remove()}
     />

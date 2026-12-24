@@ -71,7 +71,7 @@ function SessionCard({ session }: { session: Session }) {
     <Link to={`/spiel/${session.id}`} className="block rounded-2xl bg-surface p-4 active:bg-line">
       <span className="flex items-center gap-3">
         {playable ? (
-          <img src={opened.game.cover} alt="" className="size-14 shrink-0 rounded-xl" />
+          <img src={opened.game.cover} alt="" className="size-14 shrink-0 object-contain" />
         ) : (
           <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-line">
             <Archive className="size-7" />

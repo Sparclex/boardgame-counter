@@ -1,6 +1,6 @@
 # Architektur
 
-Die App ist ein modularer Monolith: eine statische React-App ohne Backend. Der Core verwaltet Spiele, ohne ihre Regeln zu kennen. Jedes Spielmodul bringt Regeln und Masken mit.
+Statische React-App ohne Backend. Der Core verwaltet die Spiele. Die Spielmodule enthalten Regeln und Masken.
 
 ```
 src/
@@ -25,13 +25,15 @@ Eine Session speichert `id`, `gameId`, `rulesVersion`, `schemaVersion`, Zeitstem
 | `unsupported` | Spiel oder Regelversion unbekannt | lesbares Archiv, exportierbar |
 | `invalid` | Regelwerk bekannt, Daten ungültig | Fehleranzeige; ein Import wird abgelehnt |
 
-Punkte werden nie gespeichert. Eine Korrektur rechnet deshalb das ganze Spiel neu.
+Die App berechnet Punkte immer aus den Runden und speichert sie nie.
 
 ## GameDefinition
 
-`GameDefinition<Config, Round>` in `src/core/game.ts` ist der Vertrag, `src/games/registry.ts` die explizite Liste. Die Registry löscht die Typparameter an genau einer Stelle (`registerGame`). Das ist sicher, weil der Core nur Daten übergibt, die `openSession` mit den Schemas desselben Spiels geprüft hat.
+`GameDefinition<Config, Round>` in `src/core/game.ts` beschreibt ein Spiel. `src/games/registry.ts` listet alle Spiele auf.
 
-`inlineEntry` legt fest, wo die laufende Runde eingetragen wird: bei Tichu direkt auf der Punktetafel, bei Skull King auf einer eigenen Seite. Die Tafel erhält die Maske als `currentRound` und bestimmt nur deren Platz. Korrekturen früherer Runden laufen bei beiden Spielen über `/spiel/:id/runde/:n`.
+`inlineEntry` legt fest, wo die laufende Runde eingetragen wird: bei Tichu direkt auf der Punktetafel, bei Skull King auf einer eigenen Seite. Die Tafel erhält die Maske als `currentRound`. Korrekturen früherer Runden laufen bei beiden Spielen über `/spiel/:id/runde/:n`.
+
+`edition` ist eine Frage, die `/neu/:gameId` vor dem ersten Spiel stellt. `src/data/editions.ts` merkt sich die Antwort im `localStorage`, die Einstellungen zeigen sie an. Das Spiel übernimmt sie beim Start in die `config`; laufende Spiele ändern sich darum nie. Die Antwort ist nicht Teil des Backups.
 
 Ein neues Spiel braucht einen Ordner unter `src/games/`, eine `GameDefinition` und einen Eintrag in der Registry.
 
@@ -41,11 +43,11 @@ Dexie-Datenbank `board-game-counter`:
 
 - `sessions`: die Spiele.
 - `undo`: bis zu 20 frühere Stände je Spiel.
-- `drafts`: die angefangene Runde je Spiel, damit Ansagen einen Neustart überleben.
+- `drafts`: die angefangene Runde je Spiel.
 
-`undo` und `drafts` sind Arbeitsdaten dieses Geräts und nicht Teil des Backups. Hinzufügen verlangt die erwartete Rundenzahl; ein doppelter Tipp oder ein zweites Tab kann so keine Runde doppelt anlegen.
+`undo` und `drafts` sind nicht Teil des Backups. `addRound` verlangt die erwartete Rundenzahl und lehnt eine schon eingetragene Runde ab.
 
-Es gibt zwei Arten von Migrationen: Dexie-Versionen für Tabellen und Indizes (`src/data/db.ts`) und `schemaVersion` für den Inhalt (`src/core/migrations.ts`). Letztere laufen beim Lesen und beim Import, denn auch alte Backups müssen lesbar bleiben.
+Es gibt zwei Arten von Migrationen: Dexie-Versionen für Tabellen und Indizes (`src/data/db.ts`) und `schemaVersion` für den Inhalt (`src/core/migrations.ts`). Letztere laufen beim Lesen und beim Import.
 
 ## Backup
 
@@ -57,8 +59,8 @@ Die Datei enthält `format`, `formatVersion`, `exportedAt` und alle Sessions sam
 
 ## Hosting
 
-GitHub Pages liefert die App unter `/boardgame-counter/` aus. Pfade im Code gehen deshalb von `import.meta.env.BASE_URL` aus. Pages kennt keine Rewrites: `404.html` ist eine Kopie von `index.html`, damit Direktaufrufe funktionieren. Eigene Header sind dort nicht möglich; die CSP aus `netlify.toml` gilt nur auf Netlify und in den E2E-Tests.
+GitHub Pages liefert die App unter `/boardgame-counter/` aus. Pfade im Code gehen von `import.meta.env.BASE_URL` aus. `404.html` ist eine Kopie von `index.html` und beantwortet Direktaufrufe. Die CSP aus `netlify.toml` gilt nur auf Netlify und in den E2E-Tests.
 
 ## Offline und Updates
 
-Workbox legt alle Dateien des Builds in den Precache; Navigationen fallen auf `index.html` zurück. Eine neue Version wartet, bis der Nutzer «Aktualisieren» wählt, und unterbricht so keine Eingabe.
+Workbox legt alle Dateien des Builds in den Precache; Navigationen fallen auf `index.html` zurück. Eine neue Version wartet, bis der Nutzer «Aktualisieren» wählt.

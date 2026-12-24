@@ -16,11 +16,20 @@ export interface Party {
 /** Punkte je Party-ID. */
 export type Scores = Record<string, number>
 
+/** `finished` ohne `winnerId` ist ein Gleichstand. */
 export type GameStatus =
   | { state: 'active'; notice?: string }
-  | { state: 'finished'; winnerId: string }
+  | { state: 'finished'; winnerId?: string }
+
+/** Ausgabe des Spiels am Tisch. Die Antwort gilt für alle künftigen Spiele. */
+export interface EditionQuestion {
+  question: string
+  options: { value: string; label: string }[]
+}
 
 export interface SetupProps<Config> {
+  /** Gewählte Option, falls das Spiel `edition` setzt. */
+  edition?: string
   onCreate: (players: Player[], config: Config) => void
 }
 
@@ -46,13 +55,14 @@ export interface GameDefinition<Config, Round> {
   id: string
   name: string
   tagline: string
-  /** Adresse des quadratischen Titelbilds. Es liegt im Build, damit es offline erscheint. */
+  /** Adresse des Titelbilds. Es liegt im Build, damit es offline erscheint. */
   cover: string
   /** Fixiert die Wertung je Session. Jede Änderung der Wertung braucht eine neue Version. */
   rulesVersion: string
-  rulesLabel: string
   configSchema: ZodType<Config>
   roundSchema: ZodType<Round>
+  /** Fragt die App vor dem ersten Spiel, danach steht die Wahl in den Einstellungen. */
+  edition?: EditionQuestion
   createInitialConfig: (players: Player[]) => Config
   /** Fehlermeldungen; leer heisst gültig. */
   validateSetup: (context: GameContext<Config>) => string[]

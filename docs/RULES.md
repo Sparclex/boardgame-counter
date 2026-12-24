@@ -1,7 +1,6 @@
 # Regeln und Quellen
 
-Geprüft am 24.12.2026. Dieses Dokument legt fest, welche Wertung der Code umsetzt.
-Jede Änderung an einer Wertung braucht eine neue `rulesVersion` (siehe [ARCHITECTURE.md](../ARCHITECTURE.md)).
+Geprüft am 24.12.2026. Jede Änderung an einer Wertung braucht eine neue `rulesVersion` (siehe [ARCHITECTURE.md](../ARCHITECTURE.md)).
 
 ## Tichu: `fata-morgana-2004.v1`
 
@@ -18,7 +17,7 @@ SHA-256 des geprüften PDF: `ade90cfa…2259b`.
 | Ansagen zählen unabhängig von der normalen Wertung | Auch beim Doppelsieg |
 | Ziel 1000 Punkte. Erreichen es beide in derselben Runde, gewinnt die höhere Punktzahl | Ziel einstellbar, Standard 1000 |
 
-Festlegungen für Fälle, die das Regelblatt nicht nennt:
+Ergänzungen zum Regelblatt:
 
 - Gleichstand über dem Zielwert: Das Spiel geht weiter (Vorgabe aus FACTSHEET.md).
 - Die Punkteliste auf S. 3 nennt den Phönix mit «25». S. 3 oben («counts minus 25 points») und die Summe 100 zeigen, dass −25 gemeint ist.
@@ -34,7 +33,32 @@ Festlegungen für Fälle, die das Regelblatt nicht nennt:
 | Doppelsieg A; A1 zuerst fertig mit grossem Tichu; B2 sagte Tichu | 400 | −100 |
 | Doppelsieg A; A2 zuerst fertig; A1 sagte Tichu | 100 | 0 |
 
-## Skull King: `grandpa-beck-classic-2024.v1`
+## Skull King: `cards-to-13-or-14.v2`
+
+Die App fragt vor dem ersten Spiel, wie hoch die Karten gehen. Die Antwort bestimmt die ganze Wertung und steht als `highestCard` in der Session. Die beiden Ausgaben werden nie gemischt.
+
+| | Bis 13 (Schmidt) | Bis 14 (Grandpa Beck) |
+| --- | --- | --- |
+| Spieler | 2 bis 6 | 2 bis 8 |
+| Boni für 14er | keine | +10, schwarz +20 |
+| Meerjungfrau durch Pirat | kein Bonus | +20 |
+| Pirat durch Skull King | +30 | +30 |
+| Skull King durch Meerjungfrau | +50 | +40 |
+| Tigerin (Scary Mary) als Flucht, vom Skull King gefangen | zählt als Pirat | kein Bonus |
+| Zu zweit | ohne Geist | Graybeards Geist |
+| Gleichstand nach Runde 10 | Gleichstand | Zusatzrunde |
+
+Stichpunkte, Abzüge und Nullansage sind in beiden Ausgaben gleich. Spiele der Version `grandpa-beck-classic-2024.v1` zählen weiter mit Karten bis 14.
+
+### Karten bis 13
+
+Quelle: [Regelheft von Schmidt Spiele, Artikel 75024](https://www.schmidtspiele.de/files/Produkte/7/75024%20-%20Skull%20King/75024_Skull_King_DE_FR_IT_GB.pdf), deutscher Teil. SHA-256: `aba63f20…5a9c7`.
+
+- Der Kartensatz hat 66 Karten, darunter fünf Piraten und Scary Mary. Der Skull King fängt also höchstens sechs Piraten, aber nie mehr, als andere Spieler mitspielen.
+- Das Heft nennt keine Regel für Gleichstand. Die App zeigt ihn als Gleichstand (Vorgabe aus FACTSHEET.md).
+- Das Heft nennt keine Sonderregel zu zweit. Alle Stiche gehen darum an die beiden Spieler.
+
+### Karten bis 14
 
 Quellen:
 
@@ -55,18 +79,18 @@ Quellen:
 | Gleichstand nach Runde 10: weitere Runde, bis er aufgelöst ist | 11 | Zusatzrunden ab Runde 11 |
 | 2 Spieler: Graybeards Geist spielt eine dritte Hand | 15 | siehe unten |
 
-### Prüfung der Rundeneingabe
+#### Prüfung der Rundeneingabe
 
 - Ansage und Stiche liegen zwischen 0 und der Kartenzahl. Die Summe der **Ansagen** ist frei.
-- Ab 3 Spielern ist die Summe der Stiche gleich der Kartenzahl. **Zu zweit** darf sie kleiner sein, weil Graybeard Stiche gewinnen kann. FACTSHEET.md nennt diese Ausnahme nicht; das Regelheft geht vor.
+- Ab 3 Spielern ist die Summe der Stiche gleich der Kartenzahl. **Zu zweit** darf sie kleiner sein, weil Graybeard Stiche gewinnen kann.
 - Bonusgrenzen folgen nur aus dem Kartensatz: drei farbige 14er, eine schwarze 14, zwei Meerjungfrauen, ein Skull King, fünf Piraten und die Tigerin.
 - Der Skull King liegt nur in einem Stich. Er fängt also Piraten **oder** wird selbst gefangen, und höchstens ein Spieler erhält dafür Punkte. Ein Stich enthält eine Karte je Hand, deshalb fängt er höchstens so viele Piraten, wie andere Hände mitspielen.
 - Eine Meerjungfrau, die den Skull King fängt, gewinnt den Stich. Dann kann nur noch die andere von einem Piraten gefangen werden.
 - Ohne Stich gibt es keinen Bonus. Weitere Boni leitet die App nicht ab.
 
-### Im Regelheft offen
+#### Im Regelheft offen
 
-Das Regelheft nennt keine Kartenzahl für Zusatzrunden. Die App rät nicht: Der Tisch gibt die Zahl ein (1 bis 10, mit 8 Spielern bis 8). Alle Spieler spielen mit, denn das Regelheft beschreibt keine Runde mit weniger Spielern. Wer keine Zusatzrunde spielen will, beendet das Spiel; die App zeigt dann einen Gleichstand.
+Das Regelheft nennt keine Kartenzahl für Zusatzrunden. Der Tisch gibt sie ein (1 bis 10, mit 8 Spielern bis 8). Alle Spieler spielen mit. Wer das Spiel ohne Zusatzrunde beendet, erhält einen Gleichstand.
 
 ### Beispielrechnungen
 
@@ -79,7 +103,10 @@ Das Regelheft nennt keine Kartenzahl für Zusatzrunden. Die App rät nicht: Der 
 | Runde 9 mit 8 Spielern, Ansage 0, 0 Stiche | 80 |
 | Ansage 1, 1 Stich, gelbe 14 und Skull King durch Meerjungfrau (Morgan) | 20 + 10 + 40 = 70 |
 | Ansage 2, 1 Stich mit gelber 14 (Pointster, Ryan) | −10 |
+| Karten bis 13: Runde 4, Ansage 0, 0 Stiche (Regelheft) | 40 |
+| Karten bis 13: Ansage 5, 1 Stich (Regelheft) | −40 |
+| Karten bis 13: Ansage 1, 1 Stich, Skull King durch Meerjungfrau | 20 + 50 = 70 |
 
 ### Nicht enthalten
 
-Rascal-Wertung, Beute (Loot), Krake, Weisser Wal, Piratenfähigkeiten, andere Kartenzahlen, Erweiterungen und die [Schmidt-Ausgabe](https://www.schmidtspiele.de/files/Produkte/7/75024%20-%20Skull%20King/75024_Skull_King_DE_FR_IT_GB.pdf) (2–6 Spieler, anderer Kartensatz). Sie bräuchten je ein eigenes Regelwerk.
+Rascal-Wertung, Beute (Loot), Krake, Weisser Wal, Piratenfähigkeiten, andere Kartenzahlen, und Erweiterungen.

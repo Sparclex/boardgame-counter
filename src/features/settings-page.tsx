@@ -7,7 +7,9 @@ import { ConfirmDialog } from '../components/ui/confirm-dialog'
 import { Problems } from '../components/ui/problems'
 import { BackupError, MAX_BACKUP_BYTES, createBackup, parseBackup, planImport, type Backup } from '../core/backup'
 import { openSession } from '../core/open-session'
+import type { EditionQuestion, RegisteredGame } from '../core/game'
 import type { Session } from '../core/session'
+import { getEdition, setEdition } from '../data/editions'
 import { importSessions, listSessions, type ImportMode } from '../data/sessions'
 import { registry } from '../games/registry'
 import { formatDate } from './session-text'
@@ -48,12 +50,11 @@ export function SettingsPage() {
 
   return (
     <Page title="Einstellungen" back="/">
+      {registry.catalog.map((game) => game.edition && <EditionSetting key={game.id} game={game} edition={game.edition} />)}
+
       <section className="grid gap-3 rounded-2xl bg-surface p-4">
         <h2 className="text-lg font-semibold">Backup exportieren</h2>
-        <p className="text-muted">
-          Speichert alle Spiele in einer Datei. Eine angefangene, noch nicht gespeicherte Runde und die
-          Rückgängig-Schritte gehören nicht dazu.
-        </p>
+        <p className="text-muted">Ohne angefangene Runden.</p>
         <Button variant="secondary" disabled={!sessions || sessions.length === 0} onClick={() => sessions && downloadBackup(sessions)}>
           {sessions?.length ?? 0} {sessions?.length === 1 ? 'Spiel' : 'Spiele'} exportieren
         </Button>
@@ -62,7 +63,7 @@ export function SettingsPage() {
       <section className="grid gap-3 rounded-2xl bg-surface p-4">
         <h2 className="text-lg font-semibold">Backup importieren</h2>
         <label className="grid gap-2">
-          <span className="text-muted">Backup-Datei wählen. Vor dem Import siehst du eine Vorschau.</span>
+          <span className="text-muted">Backup-Datei wählen</span>
           <input
             type="file"
             accept="application/json,.json"
@@ -80,6 +81,24 @@ export function SettingsPage() {
         {backup && sessions && <ImportPreview backup={backup} existing={sessions} onImport={(mode) => void runImport(mode)} />}
       </section>
     </Page>
+  )
+}
+
+function EditionSetting({ game, edition }: { game: RegisteredGame; edition: EditionQuestion }) {
+  const [value, setValue] = useState(() => getEdition(game) ?? null)
+  return (
+    <section className="grid gap-3 rounded-2xl bg-surface p-4">
+      <h2 className="text-lg font-semibold">{game.name}</h2>
+      <Choice
+        legend={edition.question}
+        options={edition.options}
+        value={value}
+        onChange={(next) => {
+          setEdition(game, next)
+          setValue(next)
+        }}
+      />
+    </section>
   )
 }
 
@@ -102,18 +121,18 @@ function ImportPreview({ backup, existing, onImport }: ImportPreviewProps) {
 
   return (
     <section aria-label="Importvorschau" className="grid gap-3 border-t border-line pt-3">
-      <h3 className="font-semibold">Vorschau: Backup vom {formatDate(backup.exportedAt)}</h3>
+      <h3 className="font-semibold">Backup vom {formatDate(backup.exportedAt)}</h3>
       <p>{[...byGame].map(([name, count]) => `${count} × ${name}`).join(', ') || 'Keine Spiele'}</p>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 tabular-nums">
         <dt>Neu</dt>
         <dd className="font-bold">{plan.added.length}</dd>
-        <dt>Schon vorhanden, wird übersprungen</dt>
+        <dt>Schon vorhanden</dt>
         <dd className="font-bold">{plan.identical.length}</dd>
-        <dt>Vorhanden, aber mit anderem Inhalt</dt>
+        <dt>Vorhanden mit anderem Inhalt</dt>
         <dd className="font-bold">{plan.conflicting.length}</dd>
         {archived > 0 && (
           <>
-            <dt>Davon nur als Archiv lesbar (Regelwerk unbekannt)</dt>
+            <dt>Davon nur als Archiv lesbar</dt>
             <dd className="font-bold">{archived}</dd>
           </>
         )}

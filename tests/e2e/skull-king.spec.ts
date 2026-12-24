@@ -107,3 +107,61 @@ test('Skull King: Gleichstand nach Runde 10 führt zur Zusatzrunde', async ({ pa
   await expectTotals(page, { Eva: '−530', Finn: '570', Gina: '590' })
   await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText('Sieg: Gina')
 })
+
+test('Skull King fragt einmal nach den Karten; eine neue Wahl gilt nur für künftige Spiele', async ({ page }) => {
+  const question = page.getByRole('heading', { name: 'Wie hoch gehen die Karten?' })
+  const bonus = (label: string) => page.getByRole('group', { name: `${label}, Eva` })
+  const captureSkullKing = async () => {
+    await openRound(page, 1)
+    await enterBids(page, { Eva: 1, Finn: 0 })
+    await enterTricks(page, { Eva: 1, Finn: 0 })
+    await page.getByText('Bonus Eva').click()
+    await setStepper(page, 'Skull King durch Meerjungfrau, Eva', 1)
+  }
+
+  await page.goto('/neu/skull-king')
+  await expect(question).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Bis 13' }).click()
+  for (let count = 3; count < 6; count++) await page.getByRole('button', { name: 'Spieler hinzufügen' }).click()
+  await expect(page.getByRole('textbox')).toHaveCount(6)
+  await expect(page.getByRole('button', { name: 'Spieler hinzufügen' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('textbox')).toHaveCount(3)
+  await expect(question).toHaveCount(0)
+
+  await startGame(page, 'Skull King', ['Eva', 'Finn'], 13)
+  const first = page.url()
+  await captureSkullKing()
+  await expect(bonus('Schwarze 14')).toHaveCount(0)
+  await saveRound(page)
+  await expectTotals(page, { Eva: '70', Finn: '10' })
+
+  await page.goto('/einstellungen')
+  await expect(page.getByRole('radio', { name: 'Bis 13' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Bis 14' }).check()
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Bis 14' })).toBeChecked()
+
+  await startGame(page, 'Skull King', ['Eva', 'Finn'], 14)
+  await captureSkullKing()
+  await expect(bonus('Schwarze 14')).toBeVisible()
+  await saveRound(page)
+  await expectTotals(page, { Eva: '60', Finn: '10' })
+
+  await page.goto(first)
+  await expectTotals(page, { Eva: '70', Finn: '10' })
+})
+
+test('Skull King mit Karten bis 13 endet nach Runde 10 mit Gleichstand', async ({ page }) => {
+  test.slow()
+  await startGame(page, 'Skull King', ['Eva', 'Finn', 'Gina'], 13)
+  for (let round = 1; round <= 10; round++) {
+    await openRound(page, round)
+    await enterBids(page, { Eva: 0, Finn: 0, Gina: 0 })
+    await enterTricks(page, { Finn: 0, Gina: 0, Eva: round })
+    await saveRound(page)
+  }
+  await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText('Gleichstand: Finn, Gina')
+  await expect(page.getByRole('button', { name: /eintragen$|Spiel fortsetzen/ })).toHaveCount(0)
+})

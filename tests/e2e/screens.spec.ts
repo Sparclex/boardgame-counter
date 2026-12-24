@@ -51,6 +51,18 @@ for (const { title, colorScheme, viewport } of [
       await expectTichuRound(page, 3)
       await checkScreen(page, 'tichu-tafel')
 
+      await page.goto('/neu/skull-king')
+      await expect(page.getByRole('heading', { name: 'Wie hoch gehen die Karten?' })).toBeVisible()
+      await checkScreen(page, 'skull-king-karten')
+      await startGame(page, 'Skull King', [LONG, 'Finn'], 13)
+      await openRound(page, 1)
+      await enterBids(page, { [LONG]: 1, Finn: 0 })
+      await enterTricks(page, { [LONG]: 1, Finn: 0 })
+      await page.getByText(`Bonus ${LONG}`).click()
+      await checkScreen(page, 'skull-king-stiche-bis-13')
+      await page.goto('/einstellungen')
+      await page.getByRole('radio', { name: 'Bis 14' }).check()
+
       const names = [LONG, 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan', 'Kim', 'Leo']
       await startGame(page, 'Skull King', names)
       await openRound(page, 1)

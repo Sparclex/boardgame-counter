@@ -11,8 +11,8 @@ const round = (cardsDealt: number, ...results: PlayerResult[]): SkullKingRound =
   cardsDealt,
   results: Object.fromEntries(results.map((r, i) => [`p${i + 1}`, r])),
 })
-const table = (count: number) => ({
-  config: {},
+const table = (count: number, highestCard: 13 | 14 = 14) => ({
+  config: { highestCard },
   players: Array.from({ length: count }, (_, i) => ({ id: `p${i + 1}`, name: `P${i + 1}` })),
 })
 /** p1 gewinnt alle Stiche; alle Ansagen sind frei wählbar. */
@@ -30,7 +30,7 @@ describe('Skull King: Beispielrechnungen aus docs/RULES.md', () => {
     ['Ryan: Bonus verfällt bei verfehlter Ansage', result(2, 1, { standard14: 1 }), 5, -10],
     ['jede Bonusart einzeln gewichtet', result(4, 4, { standard14: 3, black14: 1, mermaidByPirate: 2, pirateBySkullKing: 1 }), 9, 80 + 30 + 20 + 40 + 30],
   ])('%s', (_name, player, cards, points) => {
-    expect(sk.scoreResult(player, cards)).toBe(points)
+    expect(sk.scoreResult(player, cards, { highestCard: 14 })).toBe(points)
   })
 })
 
@@ -101,5 +101,42 @@ describe('Skull King: Spielende', () => {
   it('ignoriert einen Gleichstand hinter der Spitze', () => {
     const rounds = Array.from({ length: 10 }, (_, i) => sweep(i + 1, [i + 1, 1, 1]))
     expect(sk.getGameStatus(rounds, table(3))).toEqual({ state: 'finished', winnerId: 'p1' })
+  })
+})
+
+describe('Skull King mit Karten bis 13', () => {
+  it.each<[string, PlayerResult, number, number]>([
+    ['Ansage 3, 3 Stiche', result(3, 3), 5, 60],
+    ['Ansage 5, 1 Stich', result(5, 1), 6, -40],
+    ['Nullansage in Runde 4 erfüllt', result(0, 0), 4, 40],
+    ['Nullansage in Runde 9 verfehlt', result(0, 2), 9, -90],
+    ['zwei Piraten gefangen', result(1, 1, { pirateBySkullKing: 2 }), 3, 80],
+    ['Skull King gefangen: 50 statt 40', result(1, 1, { skullKingByMermaid: 1 }), 3, 70],
+    ['Bonus verfällt bei verfehlter Ansage', result(2, 1, { skullKingByMermaid: 1 }), 3, -10],
+  ])('%s', (_name, player, cards, points) => {
+    expect(sk.scoreResult(player, cards, { highestCard: 13 })).toBe(points)
+  })
+
+  it('erlaubt 2 bis 6 Spieler', () => {
+    expect([1, 2, 6, 7].map((count) => sk.validateSetup(table(count, 13)).length)).toEqual([1, 0, 0, 1])
+  })
+
+  it.each(['standard14', 'black14', 'mermaidByPirate'] as const)('lehnt den Bonus %s ab', (id) => {
+    const entry = round(3, result(3, 3, { [id]: 1 }), result(0, 0), result(0, 0))
+    expect(sk.validateRound(entry, 2, table(3, 14))).toEqual([])
+    expect(sk.validateRound(entry, 2, table(3, 13))).toHaveLength(1)
+  })
+
+  it('kennt zu zweit keinen Geist', () => {
+    expect(sk.validateRound(round(3, result(1, 1), result(0, 0)), 2, table(2, 13))).toHaveLength(1)
+    const twoPirates = round(3, result(3, 3, { pirateBySkullKing: 2 }), result(0, 0))
+    expect(sk.validateRound(twoPirates, 2, table(2, 14))).toEqual([])
+    expect(sk.validateRound(twoPirates, 2, table(2, 13))).toHaveLength(1)
+  })
+
+  it('endet nach Runde 10 auch bei Gleichstand', () => {
+    const rounds = Array.from({ length: 10 }, (_, i) => sweep(i + 1, [0, 0, 0]))
+    expect(sk.getGameStatus(rounds.slice(0, 9), table(3, 13))).toEqual({ state: 'active' })
+    expect(sk.getGameStatus(rounds, table(3, 13))).toEqual({ state: 'finished' })
   })
 })

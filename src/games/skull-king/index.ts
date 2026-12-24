@@ -11,10 +11,16 @@ export const skullKing: GameDefinition<rules.SkullKingConfig, rules.SkullKingRou
   tagline: '2 bis 8 Spieler, 10 Runden',
   cover,
   rulesVersion: rules.SKULL_KING_RULES_VERSION,
-  rulesLabel: 'Grandpa Beck, klassische Wertung (2024)',
   configSchema: rules.skullKingConfigSchema,
   roundSchema: rules.skullKingRoundSchema,
-  createInitialConfig: () => ({}),
+  edition: {
+    question: 'Wie hoch gehen die Karten?',
+    options: [
+      { value: '13', label: 'Bis 13' },
+      { value: '14', label: 'Bis 14' },
+    ],
+  },
+  createInitialConfig: () => ({ highestCard: 14 }),
   validateSetup: rules.validateSetup,
   validateRound: rules.validateRound,
   getParties: rules.getParties,
@@ -25,4 +31,10 @@ export const skullKing: GameDefinition<rules.SkullKingConfig, rules.SkullKingRou
   Setup,
   RoundEntry,
   Scoreboard,
+}
+
+export const skullKingV1: typeof skullKing = {
+  ...skullKing,
+  rulesVersion: rules.SKULL_KING_RULES_VERSION_1,
+  configSchema: rules.skullKingConfigSchemaV1,
 }

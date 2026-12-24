@@ -5,7 +5,7 @@ import { registry } from '../games/registry'
 
 export function NewGamePage() {
   return (
-    <Page title="Neues Spiel" subtitle="Was spielt ihr?" back="/">
+    <Page title="Neues Spiel" back="/">
       <ul className="grid grid-cols-1 gap-3">
         {registry.catalog.map((game) => (
           <li key={game.id}>
@@ -15,7 +15,7 @@ export function NewGamePage() {
               replace
               className="flex items-center gap-4 rounded-2xl bg-surface p-4 active:bg-line"
             >
-              <img src={game.cover} alt="" className="size-20 shrink-0 rounded-xl" />
+              <img src={game.cover} alt="" className="size-20 shrink-0 object-contain" />
               <span className="min-w-0 flex-1">
                 <span className="block text-xl font-bold">{game.name}</span>{' '}
                 <span className="block text-muted">{game.tagline}</span>

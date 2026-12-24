@@ -94,7 +94,7 @@ export function getGameStatus(rounds: TichuRound[], context: Context): GameStatu
   const { A = 0, B = 0 } = calculateTotals(rounds, context)
   if (Math.max(A, B) < context.config.targetScore) return { state: 'active' }
   if (A === B) {
-    return { state: 'active', notice: 'Gleichstand über dem Zielwert: Spielt weiter, bis ein Team vorne liegt.' }
+    return { state: 'active', notice: 'Gleichstand: Spielt weiter, bis ein Team vorne liegt.' }
   }
   return { state: 'finished', winnerId: A > B ? 'A' : 'B' }
 }

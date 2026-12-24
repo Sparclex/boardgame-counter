@@ -66,7 +66,7 @@ export function Scoreboard(props: ScoreboardProps<SkullKingConfig, SkullKingRoun
                 {players.map((player) => {
                   const result = round?.results[player.id]
                   if (!round || !result) return <td key={player.id} className="border-b border-line" />
-                  const bonus = bonusPoints(result)
+                  const bonus = bonusPoints(result, config)
                   return (
                     <td key={player.id} className="border-b border-line px-2 py-1">
                       <span className="block text-lg font-bold">{formatPoints(running[player.id] ?? 0)}</span>
@@ -74,7 +74,7 @@ export function Scoreboard(props: ScoreboardProps<SkullKingConfig, SkullKingRoun
                         <span title="Stiche / Ansage">
                           {result.tricksWon}/{result.bid}
                         </span>{' '}
-                        {formatDelta(scoreResult(result, round.cardsDealt))}
+                        {formatDelta(scoreResult(result, round.cardsDealt, config))}
                       </span>
                       {bonus > 0 && <span className="block text-xs text-muted">davon Bonus {bonus}</span>}
                     </td>

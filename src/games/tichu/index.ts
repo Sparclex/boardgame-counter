@@ -11,7 +11,6 @@ export const tichu: GameDefinition<rules.TichuConfig, rules.TichuRound> = {
   tagline: '4 Spieler, 2 Teams, bis 1000 Punkte',
   cover,
   rulesVersion: rules.TICHU_RULES_VERSION,
-  rulesLabel: 'Fata Morgana, Tichu Nanking',
   configSchema: rules.tichuConfigSchema,
   roundSchema: rules.tichuRoundSchema,
   createInitialConfig: rules.createInitialConfig,

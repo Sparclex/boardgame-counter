@@ -23,17 +23,19 @@ export function createRandom(seed: number) {
 }
 type Random = ReturnType<typeof createRandom>
 
-// --- Skull King (Regelheft Grandpa Beck 2024, S. 3 bis 15) ---
+// --- Skull King: Karten bis 14 (Grandpa Beck 2024, S. 3 bis 15) oder bis 13 (Schmidt, Regelheft 75024) ---
 
 interface Card {
   kind: 'suit' | 'pirate' | 'tigress' | 'king' | 'mermaid' | 'escape'
   suit?: 'green' | 'purple' | 'yellow' | 'black'
   value: number
+  /** Tigerin oder Scary Mary, egal wie sie gespielt wurde. */
+  tigress?: boolean
 }
 
-const SKULL_KING_DECK: Card[] = [
+const skullKingDeck = (highestCard: 13 | 14): Card[] => [
   ...(['green', 'purple', 'yellow', 'black'] as const).flatMap((suit) =>
-    Array.from({ length: 14 }, (_, i): Card => ({ kind: 'suit', suit, value: i + 1 })),
+    Array.from({ length: highestCard }, (_, i): Card => ({ kind: 'suit', suit, value: i + 1 })),
   ),
   ...(['pirate', 'pirate', 'pirate', 'pirate', 'pirate', 'tigress', 'king'] as const).map((kind): Card => ({ kind, value: 0 })),
   ...(['mermaid', 'mermaid', 'escape', 'escape', 'escape', 'escape', 'escape'] as const).map((kind): Card => ({ kind, value: 0 })),
@@ -60,30 +62,37 @@ export interface SkullKingResult {
   points: number
 }
 
-export function playSkullKingRound(random: Random, playerCount: number, round: number): SkullKingResult[] {
+export function playSkullKingRound(
+  random: Random,
+  playerCount: number,
+  round: number,
+  highestCard: 13 | 14 = 14,
+): SkullKingResult[] {
+  const isSchmidt = highestCard === 13
   const cards = playerCount === 8 && round > 8 ? 8 : round
-  // Zu zweit spielt Graybeards Geist als dritte Hand mit.
-  const seats = playerCount === 2 ? 3 : playerCount
-  const deck = random.shuffle(SKULL_KING_DECK)
+  // Zu zweit spielt bei Grandpa Beck Graybeards Geist als dritte Hand mit.
+  const hasGhost = playerCount === 2 && !isSchmidt
+  const seats = hasGhost ? 3 : playerCount
+  const deck = random.shuffle(skullKingDeck(highestCard))
   const hands = Array.from({ length: seats }, (_, seat) => deck.slice(seat * cards, (seat + 1) * cards))
   const won = Array.from({ length: seats }, () => ({ tricks: 0, bonus: 0, captures: [0, 0, 0, 0, 0] as SkullKingResult['captures'] }))
 
   let leader = random.below(playerCount)
   for (let n = 0; n < cards; n++) {
     let order = Array.from({ length: seats }, (_, i) => (leader + i) % seats)
-    if (playerCount === 2 && leader !== 2) order = [leader, 2, 1 - leader]
+    if (hasGhost && leader !== 2) order = [leader, 2, 1 - leader]
     const trick: Card[] = []
     for (const seat of order) {
       const hand = hands[seat] as Card[]
       const led = trick.every((card) => card.kind === 'suit' || card.kind === 'escape')
         ? trick.find((card) => card.kind === 'suit')?.suit
         : undefined
-      const mustFollow = seat !== 2 || playerCount !== 2 ? hand.some((card) => led && card.suit === led) : false
+      const mustFollow = seat !== 2 || !hasGhost ? hand.some((card) => led && card.suit === led) : false
       const legal = hand.filter((card) => !mustFollow || card.kind !== 'suit' || card.suit === led)
       const card = legal[random.below(legal.length)] as Card
       hand.splice(hand.indexOf(card), 1)
-      const asPirate = random.chance(0.5) && !(playerCount === 2 && seat === 2)
-      trick.push(card.kind === 'tigress' ? { kind: asPirate ? 'pirate' : 'escape', value: 0 } : card)
+      const asPirate = random.chance(0.5) && !(hasGhost && seat === 2)
+      trick.push(card.kind === 'tigress' ? { kind: asPirate ? 'pirate' : 'escape', value: 0, tigress: true } : card)
     }
     const position = trickWinner(trick)
     leader = order[position] as number
@@ -93,13 +102,15 @@ export function playSkullKingRound(random: Random, playerCount: number, round: n
     const captured: SkullKingResult['captures'] = [
       count((card) => card.value === 14 && card.suit !== 'black'),
       count((card) => card.value === 14 && card.suit === 'black'),
-      by === 'pirate' ? count((card) => card.kind === 'mermaid') : 0,
-      by === 'king' ? count((card) => card.kind === 'pirate') : 0,
+      // Schmidt gibt dafür keinen Bonus.
+      by === 'pirate' && !isSchmidt ? count((card) => card.kind === 'mermaid') : 0,
+      // Bei Schmidt zählt Scary Mary immer als Pirat, auch als Escape gespielt.
+      by === 'king' ? count((card) => card.kind === 'pirate' || (isSchmidt && card.tigress === true)) : 0,
       by === 'mermaid' ? count((card) => card.kind === 'king') : 0,
     ]
     winner.tricks += 1
     winner.captures = winner.captures.map((sum, i) => sum + (captured[i] as number)) as SkullKingResult['captures']
-    winner.bonus += captured[0] * 10 + captured[1] * 20 + captured[2] * 20 + captured[3] * 30 + captured[4] * 40
+    winner.bonus += captured[0] * 10 + captured[1] * 20 + captured[2] * 20 + captured[3] * 30 + captured[4] * (isSchmidt ? 50 : 40)
   }
 
   return won.slice(0, playerCount).map(({ tricks, bonus, captures }) => {

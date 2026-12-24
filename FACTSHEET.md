@@ -41,7 +41,8 @@ Session: `id`, `gameId`, `rulesVersion`, `schemaVersion`, `createdAt`, `updatedA
 - Tests: normale/negative Kartenpunkte, Ansagen beider Teams, Doppelsieg, Korrekturen, Gleichstand.
 Quelle: https://fatamorgana.ch/media/pages/fatamorgana/tichu/english-rules/ee9126a1b5-1703236359/tichu_e.pdf
 
-## Skull King (MVP: klassische Wertung der aktuellen Grandpa-Beck-Ausgabe)
+## Skull King (klassische Wertung, Karten bis 14 oder bis 13)
+Die App fragt einmal, wie hoch die Karten gehen; die Wahl steht danach in den Einstellungen. Die folgenden Punkte gelten für Karten bis 14 (Grandpa Beck). Die Abweichungen bei Karten bis 13 (Schmidt) stehen in [docs/RULES.md](docs/RULES.md).
 - 2–8 Spieler, Einzelwertung. 10 Runden; normalerweise 1 bis 10 Karten/Runde, bei 8 Spielern in Runde 9 und 10 nur 8 Karten pro Person laut Regeln.
 - Pro Spieler und Runde: Stichansage `bid`, tatsächlich gewonnene Stiche `tricksWon`, optionale regelkonforme Bonusereignisse.
 - Ansage > 0 und exakt erfüllt: 20 × Ansage plus zulässige Boni.
@@ -55,7 +56,7 @@ Quelle: https://fatamorgana.ch/media/pages/fatamorgana/tichu/english-rules/ee912
 - Tests: korrekte/verfehlte Ansage, Nullansage, Bonus nur bei Treffer, mehrere Spieler, 8-Spieler-Sonderfall, 10-Runden-Ende, negative Werte.
 Primärquelle: https://www.grandpabecksgames.com/pages/skull-king
 Regeltext zur überprüften klassischen Wertung: https://pointster.app/games/skull-king (19.11.2026)
-WICHTIG: Es existieren andere Ausgaben, z.B. Schmidt Spiele mit abweichender Kartenzahl/Spielerzahl. Diese sind nicht MVP-Ziel: https://www.schmidtspiele.de/files/Produkte/7/75024%20-%20Skull%20King/75024_Skull_King_DE_FR_IT_GB.pdf
+Regeln für Karten bis 13 (Schmidt Spiele): https://www.schmidtspiele.de/files/Produkte/7/75024%20-%20Skull%20King/75024_Skull_King_DE_FR_IT_GB.pdf
 
 ## UI/UX
 - Start: Spiel wählen (Tichu/Skull King), laufende Sessions, Historie.
@@ -74,5 +75,5 @@ WICHTIG: Es existieren andere Ausgaben, z.B. Schmidt Spiele mit abweichender Kar
 ## Später, nicht MVP
 Weitere Spiele, Benutzerprofile, Statistiken, Cloud-Sync, Multiplayer, optionale Skull-King-Regelvarianten, App-Store-Distribution mit Capacitor. Keine Generalisierung zu einem No-Code-Regel-Editor, keine Plugin-Marketplace-Infrastruktur.
 
-## Offene Entscheidung
-Skull-King-Ausgabe: Für MVP **gewählt** Grandpa Beck klassische Wertung. Falls tatsächlich Schmidt-Spiele-Ausgabe genutzt wird, vor Implementierung umstellen; die Regelwerke dürfen nicht gemischt werden.
+## Entscheidung zur Skull-King-Ausgabe
+Beide Ausgaben sind wählbar (24.12.2026). Die Regelwerke dürfen nicht gemischt werden.

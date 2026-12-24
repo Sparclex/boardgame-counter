@@ -7,10 +7,11 @@ import { Problems } from '../../components/ui/problems'
 import { Stepper } from '../../components/ui/stepper'
 import type { RoundEntryProps } from '../../core/game'
 import {
-  BONUSES,
   NO_BONUSES,
   bonusPoints,
+  bonusesFor,
   bonusesSchema,
+  hasGhost,
   isBidMet,
   maxCards,
   regularCards,
@@ -156,7 +157,7 @@ export function RoundEntry(props: Props) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-lg font-semibold">{player.name}</span>
                 <span className="text-xl font-bold tabular-nums" data-testid={`preview-${player.name}`}>
-                  {result && cardsDealt !== null ? formatDelta(scoreResult(result, cardsDealt)) : '–'}
+                  {result && cardsDealt !== null ? formatDelta(scoreResult(result, cardsDealt, config)) : '–'}
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
@@ -180,10 +181,10 @@ export function RoundEntry(props: Props) {
                 <details className="mt-2">
                   <summary className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line px-4 font-medium">
                     <span>Bonus {player.name}</span>
-                    <span className="tabular-nums">{formatDelta(bonusPoints(result))} ▾</span>
+                    <span className="tabular-nums">{formatDelta(bonusPoints(result, config))} ▾</span>
                   </summary>
                   <ul className="mt-2 grid grid-cols-1 gap-2">
-                    {BONUSES.map((bonus) => (
+                    {bonusesFor(config).map((bonus) => (
                       <li key={bonus.id} className="flex items-center justify-between gap-3">
                         <span className="text-sm">
                           {bonus.label} <span className="text-muted">+{bonus.points}</span>
@@ -209,7 +210,7 @@ export function RoundEntry(props: Props) {
         <Problems items={problems} />
         <p className="text-center font-medium" aria-live="polite">
           {tricks} von {cardsDealt} Stichen verteilt
-          {players.length === 2 && <span className="block text-sm text-muted">Der Rest geht an Graybeards Geist.</span>}
+          {hasGhost(config, players.length) && <span className="block text-sm text-muted">Der Rest geht an Graybeards Geist.</span>}
         </p>
         <Button onClick={save}>Runde speichern</Button>
       </ActionBar>

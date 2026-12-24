@@ -3,25 +3,51 @@ import { sumRounds, type GameContext, type GameStatus, type Party, type Scores }
 
 // Regeln, Quelle und Beispielrechnungen: docs/RULES.md
 
-export const SKULL_KING_RULES_VERSION = 'grandpa-beck-classic-2024.v1'
+export const SKULL_KING_RULES_VERSION = 'cards-to-13-or-14.v2'
+/** Kannte nur Karten bis 14 und speicherte keine Einstellungen. */
+export const SKULL_KING_RULES_VERSION_1 = 'grandpa-beck-classic-2024.v1'
 export const MIN_PLAYERS = 2
-export const MAX_PLAYERS = 8
 export const REGULAR_ROUNDS = 10
 
-/** Die klassische Wertung hat im MVP keine Einstellungen. */
-export const skullKingConfigSchema = z.strictObject({})
+/** Karten bis 13 sind die Ausgabe von Schmidt, bis 14 die von Grandpa Beck. Daraus folgt die ganze Wertung. */
+export const skullKingConfigSchema = z.strictObject({ highestCard: z.union([z.literal(13), z.literal(14)]) })
 export type SkullKingConfig = z.infer<typeof skullKingConfigSchema>
+export const skullKingConfigSchemaV1 = z.strictObject({}).transform((): SkullKingConfig => ({ highestCard: 14 }))
 
-/** Bonusereignisse mit Punkten und Höchstzahl je Runde laut Kartensatz. */
-export const BONUSES = [
+interface Bonus {
+  id: keyof Bonuses
+  label: string
+  points: number
+  max: number
+}
+
+const BONUSES_TO_14: Bonus[] = [
   { id: 'standard14', label: '14 in Gelb, Grün, Violett', points: 10, max: 3 },
   { id: 'black14', label: 'Schwarze 14', points: 20, max: 1 },
   { id: 'mermaidByPirate', label: 'Meerjungfrau durch Pirat', points: 20, max: 2 },
   // Fünf Piraten und die als Pirat gespielte Tigerin.
   { id: 'pirateBySkullKing', label: 'Pirat durch Skull King', points: 30, max: 6 },
   { id: 'skullKingByMermaid', label: 'Skull King durch Meerjungfrau', points: 40, max: 1 },
-] as const
-export type BonusId = (typeof BONUSES)[number]['id']
+]
+const BONUSES_TO_13: Bonus[] = [
+  // Fünf Piraten und Scary Mary, auch als Escape gespielt.
+  { id: 'pirateBySkullKing', label: 'Pirat durch Skull King', points: 30, max: 6 },
+  { id: 'skullKingByMermaid', label: 'Skull King durch Meerjungfrau', points: 50, max: 1 },
+]
+
+/** Bonusereignisse mit Punkten und Höchstzahl je Runde laut Kartensatz. */
+export function bonusesFor({ highestCard }: SkullKingConfig): Bonus[] {
+  return highestCard === 13 ? BONUSES_TO_13 : BONUSES_TO_14
+}
+
+export function maxPlayers({ highestCard }: SkullKingConfig): number {
+  return highestCard === 13 ? 6 : 8
+}
+
+/** Zu zweit spielt bei Karten bis 14 Graybeards Geist eine dritte Hand. */
+export function hasGhost({ highestCard }: SkullKingConfig, playerCount: number): boolean {
+  return highestCard === 14 && playerCount === 2
+}
 
 const count = z.number().int().min(0)
 export const bonusesSchema = z.strictObject({
@@ -39,6 +65,7 @@ export const NO_BONUSES: Bonuses = {
   pirateBySkullKing: 0,
   skullKingByMermaid: 0,
 }
+const bonusIds = Object.keys(NO_BONUSES) as (keyof Bonuses)[]
 
 export const resultSchema = z.strictObject({ bid: count, tricksWon: count, bonuses: bonusesSchema })
 export type PlayerResult = z.infer<typeof resultSchema>
@@ -66,24 +93,24 @@ export function isBidMet({ bid, tricksWon }: Pick<PlayerResult, 'bid' | 'tricksW
   return bid === tricksWon
 }
 
-export function bonusPoints(result: PlayerResult): number {
+export function bonusPoints(result: PlayerResult, config: SkullKingConfig): number {
   if (!isBidMet(result)) return 0
-  return BONUSES.reduce((sum, bonus) => sum + result.bonuses[bonus.id] * bonus.points, 0)
+  return bonusesFor(config).reduce((sum, bonus) => sum + result.bonuses[bonus.id] * bonus.points, 0)
 }
 
-export function scoreResult(result: PlayerResult, cardsDealt: number): number {
+export function scoreResult(result: PlayerResult, cardsDealt: number, config: SkullKingConfig): number {
   if (result.bid === 0) return isBidMet(result) ? 10 * cardsDealt : -10 * cardsDealt
   if (!isBidMet(result)) return -10 * Math.abs(result.bid - result.tricksWon)
-  return 20 * result.bid + bonusPoints(result)
+  return 20 * result.bid + bonusPoints(result, config)
 }
 
-export function validateSetup({ players }: Context): string[] {
-  return players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS
+export function validateSetup({ config, players }: Context): string[] {
+  return players.length >= MIN_PLAYERS && players.length <= maxPlayers(config)
     ? []
-    : [`Skull King braucht ${MIN_PLAYERS} bis ${MAX_PLAYERS} Spieler.`]
+    : [`Skull King braucht ${MIN_PLAYERS} bis ${maxPlayers(config)} Spieler.`]
 }
 
-export function validateRound(round: SkullKingRound, roundIndex: number, { players }: Context): string[] {
+export function validateRound(round: SkullKingRound, roundIndex: number, { config, players }: Context): string[] {
   const { cardsDealt, results } = round
   const expected = regularCards(roundIndex, players.length)
   if (expected !== undefined && cardsDealt !== expected) return [`Diese Runde hat ${expected} Karten.`]
@@ -99,22 +126,25 @@ export function validateRound(round: SkullKingRound, roundIndex: number, { playe
 
   const problems: string[] = []
   const tricks = list.reduce((sum, result) => sum + result.tricksWon, 0)
-  // Zu zweit gewinnt auch Graybeards Geist Stiche.
-  if (players.length === 2 ? tricks > cardsDealt : tricks !== cardsDealt) {
+  if (hasGhost(config, players.length) ? tricks > cardsDealt : tricks !== cardsDealt) {
     problems.push(`${tricks} Stiche eingetragen, gespielt wurden ${cardsDealt}.`)
   }
-  problems.push(...validateBonuses(list, players.length))
+  problems.push(...validateBonuses(list, config))
   return problems
 }
 
-function validateBonuses(results: PlayerResult[], playerCount: number): string[] {
+function validateBonuses(results: PlayerResult[], config: SkullKingConfig): string[] {
   const problems: string[] = []
-  const total = (id: BonusId) => results.reduce((sum, result) => sum + result.bonuses[id], 0)
+  const bonuses = bonusesFor(config)
+  const total = (id: keyof Bonuses) => results.reduce((sum, result) => sum + result.bonuses[id], 0)
 
-  for (const bonus of BONUSES) {
+  if (results.some((r) => bonusIds.some((id) => r.bonuses[id] > 0 && !bonuses.some((bonus) => bonus.id === id)))) {
+    problems.push('Diesen Bonus gibt es mit Karten bis 13 nicht.')
+  }
+  for (const bonus of bonuses) {
     if (total(bonus.id) > bonus.max) problems.push(`${bonus.label}: höchstens ${bonus.max} je Runde.`)
   }
-  if (results.some((r) => r.tricksWon === 0 && BONUSES.some((bonus) => r.bonuses[bonus.id] > 0))) {
+  if (results.some((r) => r.tricksWon === 0 && bonuses.some((bonus) => r.bonuses[bonus.id] > 0))) {
     problems.push('Ohne Stich gibt es keinen Bonus.')
   }
   // Der Skull King liegt in genau einem Stich: Er fängt oder wird gefangen.
@@ -122,10 +152,10 @@ function validateBonuses(results: PlayerResult[], playerCount: number): string[]
   if (skullKingWinners.length > 1 || (total('pirateBySkullKing') > 0 && total('skullKingByMermaid') > 0)) {
     problems.push('Der Skull King liegt nur in einem Stich: Er fängt Piraten oder wird gefangen.')
   }
-  // Ein Stich hat eine Karte je Hand; zu zweit kommt Graybeards Hand dazu.
-  const otherHands = playerCount === 2 ? 2 : playerCount - 1
+  // Ein Stich hat eine Karte je Hand.
+  const otherHands = results.length - 1 + (hasGhost(config, results.length) ? 1 : 0)
   if (otherHands < 6 && total('pirateBySkullKing') > otherHands) {
-    problems.push(`In einem Stich fängt der Skull King höchstens ${otherHands} Piraten.`)
+    problems.push(`In einem Stich fängt der Skull King höchstens ${otherHands} ${otherHands === 1 ? 'Pirat' : 'Piraten'}.`)
   }
   if (total('skullKingByMermaid') === 1 && total('mermaidByPirate') === 2) {
     problems.push('Eine der beiden Meerjungfrauen hat den Skull King gefangen, also fing ein Pirat höchstens eine.')
@@ -137,9 +167,9 @@ export function getParties({ players }: Context): Party[] {
   return players.map((player) => ({ id: player.id, label: player.name }))
 }
 
-export function scoreRound(round: SkullKingRound): Scores {
+export function scoreRound(round: SkullKingRound, _roundIndex: number, { config }: Context): Scores {
   return Object.fromEntries(
-    Object.entries(round.results).map(([id, result]) => [id, scoreResult(result, round.cardsDealt)]),
+    Object.entries(round.results).map(([id, result]) => [id, scoreResult(result, round.cardsDealt, config)]),
   )
 }
 
@@ -153,8 +183,10 @@ export function getGameStatus(rounds: SkullKingRound[], context: Context): GameS
   const best = Math.max(...totals.map(([, points]) => points))
   const [winner, ...tied] = totals.filter(([, points]) => points === best)
   if (winner && tied.length === 0) return { state: 'finished', winnerId: winner[0] }
+  // Das Heft von Schmidt kennt keine Zusatzrunde.
+  if (context.config.highestCard === 13) return { state: 'finished' }
   return {
     state: 'active',
-    notice: 'Gleichstand an der Spitze: Spielt eine Zusatzrunde, bis er aufgelöst ist. Die Kartenzahl bestimmt ihr am Tisch.',
+    notice: 'Gleichstand an der Spitze: Spielt eine Zusatzrunde.',
   }
 }

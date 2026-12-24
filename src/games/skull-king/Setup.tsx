@@ -4,9 +4,10 @@ import { ActionBar } from '../../components/ui/action-bar'
 import { Button } from '../../components/ui/button'
 import { Problems } from '../../components/ui/problems'
 import type { SetupProps } from '../../core/game'
-import { MAX_PLAYERS, MIN_PLAYERS, type SkullKingConfig } from './rules'
+import { MIN_PLAYERS, hasGhost, maxPlayers, type SkullKingConfig } from './rules'
 
-export function Setup({ onCreate }: SetupProps<SkullKingConfig>) {
+export function Setup({ edition, onCreate }: SetupProps<SkullKingConfig>) {
+  const config: SkullKingConfig = { highestCard: edition === '13' ? 13 : 14 }
   const [names, setNames] = useState(['', '', ''])
   const [problems, setProblems] = useState<string[]>([])
 
@@ -14,7 +15,7 @@ export function Setup({ onCreate }: SetupProps<SkullKingConfig>) {
     event.preventDefault()
     const found = validateNames(names)
     setProblems(found)
-    if (found.length === 0) onCreate(createPlayers(names), {})
+    if (found.length === 0) onCreate(createPlayers(names), config)
   }
 
   return (
@@ -35,19 +36,13 @@ export function Setup({ onCreate }: SetupProps<SkullKingConfig>) {
             )}
           </div>
         ))}
-        {names.length < MAX_PLAYERS && (
+        {names.length < maxPlayers(config) && (
           <Button variant="secondary" onClick={() => setNames([...names, ''])}>
             Spieler hinzufügen
           </Button>
         )}
       </div>
-      {names.length === 2 && (
-        <p className="text-muted">Zu zweit spielt Graybeards Geist eine dritte Hand. Seine Stiche trägt niemand ein.</p>
-      )}
-      {names.length === 8 && <p className="text-muted">Zu acht gibt es in Runde 9 und 10 je 8 Karten.</p>}
-      <p className="text-muted">
-        Ohne Krake, Weissen Wal, Beutekarten, Piratenfähigkeiten und Rascal-Wertung.
-      </p>
+      {hasGhost(config, names.length) && <p className="text-muted">Graybeards Geist spielt eine dritte Hand.</p>}
       <ActionBar>
         <Problems items={problems} />
         <Button type="submit">Spiel starten</Button>

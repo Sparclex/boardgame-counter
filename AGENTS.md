@@ -1,6 +1,6 @@
 # Hinweise für Agenten
 
-Offlinefähiger Punktezähler für Tichu und Skull King (Grandpa Beck, klassisch). Verbindlich ist [FACTSHEET.md](FACTSHEET.md); Wertungsdetails stehen in [docs/RULES.md](docs/RULES.md), der Arbeitsstand in [TASKS.md](TASKS.md).
+Offlinefähiger Punktezähler für Tichu und Skull King (Karten bis 13 von Schmidt oder bis 14 von Grandpa Beck). Verbindlich ist [FACTSHEET.md](FACTSHEET.md); Wertungsdetails stehen in [docs/RULES.md](docs/RULES.md), der Arbeitsstand in [TASKS.md](TASKS.md).
 
 ## Befehle
 
