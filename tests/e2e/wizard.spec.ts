@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { enterBids, enterTricks, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
+import { enterBids, enterTricks, expectTotals, openRound, saveRound, setCloud, startGame } from './steps'
 
 test('Wizard ohne Sonderkarten: ganzes Spiel mit Korrektur bis zum Gleichstand', async ({ page }) => {
   test.slow()
@@ -7,7 +7,7 @@ test('Wizard ohne Sonderkarten: ganzes Spiel mit Korrektur bis zum Gleichstand',
   await startGame(page, 'Wizard', ['Eva', 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan'])
   await openRound(page, 1)
   await enterBids(page, { Eva: 1, Finn: 0, Gina: 1, ...others })
-  await expect(page.getByRole('group', { name: 'Sonderkarten' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Wolke$/ })).toHaveCount(0)
   await enterTricks(page, { Eva: 1, Finn: 0, Gina: 1, ...others })
   await page.getByRole('button', { name: 'Runde speichern' }).click()
   await expect(page.getByRole('alert')).toContainText('2 Stiche eingetragen, gespielt wurden 1.')
@@ -43,24 +43,47 @@ test('Wizard ohne Sonderkarten: ganzes Spiel mit Korrektur bis zum Gleichstand',
 
 test('Wizard mit Sonderkarten: Bombe und Wolke', async ({ page }) => {
   await startGame(page, 'Wizard', ['Eva', 'Finn', 'Gina'], 'Mit')
+  const cloud = (name: string) => page.getByRole('button', { name: `${name}: Wolke`, exact: true })
+  const change = (name: string) => page.getByRole('group', { name: `Ansage ${name} mit Wolke` })
+
   // Runde 1 geht durch die Bombe an niemanden.
   await openRound(page, 1)
   await enterBids(page, { Eva: 1, Finn: 0, Gina: 0 })
   await enterTricks(page, { Eva: 0, Finn: 0, Gina: 0 })
-  await setStepper(page, 'Stiche mit Bombe', 1)
   await saveRound(page)
   await expectTotals(page, { Eva: '−10', Finn: '20', Gina: '20' })
 
-  // Runde 2: Die Wolke hebt Evas Ansage von 1 auf 2 → 40.
   await openRound(page, 2)
   await enterBids(page, { Eva: 1, Finn: 0, Gina: 1 })
   await enterTricks(page, { Eva: 2, Finn: 0, Gina: 0 })
-  await expect(page.getByTestId('preview-Eva')).toHaveText('−10')
-  await setStepper(page, 'Ansage mit Wolke Eva', 2)
+
+  // Nur eine Person hat die Wolke. Wer sie abwählt, gibt sie wieder frei.
+  await expect(change('Finn')).toHaveCount(0)
+  await cloud('Finn').click()
+  await expect(cloud('Eva')).toBeDisabled()
+  await expect(cloud('Gina')).toBeDisabled()
+  await expect(change('Finn').getByRole('button', { name: '−1' })).toBeDisabled()
+  await cloud('Finn').click()
+  await expect(change('Finn')).toHaveCount(0)
+
+  await cloud('Eva').click()
+  await page.getByRole('button', { name: 'Runde speichern' }).click()
+  await expect(page.getByRole('alert')).toContainText('Wolke bei Eva: Bitte −1 oder +1 wählen.')
+
+  // Die Wolke hebt Evas Ansage von 1 auf 2 → 40.
+  await change('Eva').getByRole('button', { name: '−1' }).click()
+  await expect(page.getByTestId('preview-Eva')).toHaveText('−20')
+  await change('Eva').getByRole('button', { name: '+1' }).click()
   await expect(page.getByTestId('preview-Eva')).toHaveText('+40')
   await saveRound(page)
   await expectTotals(page, { Eva: '30', Finn: '40', Gina: '10' })
 
+  // Beim Korrigieren lässt sich die Wolke weitergeben: Eva verfehlt 1 mit 0 Stichen, Gina steigt von 1 auf 2.
   await page.getByRole('button', { name: 'Runde 2 korrigieren' }).click()
-  await expect(page.getByRole('group', { name: 'Ansage mit Wolke Eva' }).getByRole('status')).toHaveText('2')
+  await expect(change('Eva').getByRole('button', { name: '+1' })).toHaveAttribute('aria-pressed', 'true')
+  await cloud('Eva').click()
+  await enterTricks(page, { Eva: 0, Gina: 2 })
+  await setCloud(page, 'Gina', 1)
+  await saveRound(page)
+  await expectTotals(page, { Eva: '−20', Finn: '40', Gina: '60' })
 })

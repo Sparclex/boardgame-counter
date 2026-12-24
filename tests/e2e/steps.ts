@@ -85,6 +85,16 @@ export async function enterTricks(page: Page, tricks: Record<string, number>) {
   for (const [player, count] of Object.entries(tricks)) await setStepper(page, `Stiche ${player}`, count)
 }
 
+/** Mit `change` 0 bleibt die Wolke weg. */
+export async function setCloud(page: Page, name: string, change: number) {
+  if (change === 0) return
+  await page.getByRole('button', { name: `${name}: Wolke`, exact: true }).click()
+  await page
+    .getByRole('group', { name: `Ansage ${name} mit Wolke` })
+    .getByRole('button', { name: change > 0 ? '+1' : '−1' })
+    .click()
+}
+
 export async function saveRound(page: Page) {
   await page.getByRole('button', { name: 'Runde speichern' }).click()
   await expect(page.getByRole('button', { name: /^Rückgängig/ })).toBeVisible()

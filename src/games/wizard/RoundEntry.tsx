@@ -1,14 +1,14 @@
+import { Cloud } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { ActionBar } from '../../components/action-bar'
 import { BidList, TricksCard } from '../../components/bid-tricks'
+import { formatDelta } from '../../components/format'
 import { Problems } from '../../components/problems'
-import { Stepper } from '../../components/stepper'
 import { Button } from '../../components/ui/button'
-import { Card, CardContent, CardHeader } from '../../components/ui/card'
+import { Toggle } from '../../components/ui/toggle'
 import type { RoundEntryProps } from '../../core/game'
 import {
-  MAX_USES,
   cardsIn,
   finalBid,
   scoreResult,
@@ -18,10 +18,14 @@ import {
   type WizardRound,
 } from './rules'
 
-const entrySchema = z.object({ bid: z.number().nullable(), tricksWon: z.number().nullable(), cloud: z.number() })
+const entrySchema = z.object({
+  bid: z.number().nullable(),
+  tricksWon: z.number().nullable(),
+  /** 0: ohne Wolke; null: Wolke gewählt, Plus oder Minus noch offen. */
+  cloud: z.number().nullable(),
+})
 const draftSchema = z.object({
   phase: z.enum(['bids', 'tricks']),
-  bombedTricks: z.number(),
   entries: z.record(z.string(), entrySchema),
 })
 type Entry = z.infer<typeof entrySchema>
@@ -32,20 +36,20 @@ const EMPTY: Entry = { bid: null, tricksWon: null, cloud: 0 }
 type Props = RoundEntryProps<WizardConfig, WizardRound>
 
 function initialDraft({ round, draft }: Props): Draft {
-  if (round) return { phase: 'tricks', bombedTricks: round.bombedTricks, entries: round.results }
+  if (round) return { phase: 'tricks', entries: round.results }
   const saved = draftSchema.safeParse(draft)
-  return saved.success ? saved.data : { phase: 'bids', bombedTricks: 0, entries: {} }
+  return saved.success ? saved.data : { phase: 'bids', entries: {} }
 }
 
 function toResult({ bid, tricksWon, cloud }: Entry): PlayerResult | null {
-  return bid === null || tricksWon === null ? null : { bid, tricksWon, cloud }
+  return bid === null || tricksWon === null || cloud === null ? null : { bid, tricksWon, cloud }
 }
 
 export function RoundEntry(props: Props) {
   const { config, players, roundIndex, onDraftChange, onSave } = props
   const [draft, setDraft] = useState(() => initialDraft(props))
   const [problems, setProblems] = useState<string[]>([])
-  const { phase, bombedTricks } = draft
+  const { phase } = draft
   const cards = cardsIn(roundIndex)
 
   useEffect(() => {
@@ -58,6 +62,8 @@ export function RoundEntry(props: Props) {
 
   const tricks = players.reduce((sum, player) => sum + (entryOf(player.id).tricksWon ?? 0), 0)
   const bids = players.reduce((sum, player) => sum + (entryOf(player.id).bid ?? 0), 0)
+
+  const cloudOwner = players.find((player) => entryOf(player.id).cloud !== 0)
 
   function showPhase(next: Draft['phase']) {
     setProblems([])
@@ -72,15 +78,16 @@ export function RoundEntry(props: Props) {
   }
 
   function save() {
+    const missing = players.filter((player) => entryOf(player.id).tricksWon === null).map((player) => player.name)
+    if (missing.length > 0) return setProblems([`Stiche fehlen: ${missing.join(', ')}`])
+    const undecided = players.find((player) => entryOf(player.id).cloud === null)
+    if (undecided) return setProblems([`Wolke bei ${undecided.name}: Bitte −1 oder +1 wählen.`])
     const results: Record<string, PlayerResult> = {}
-    const missing: string[] = []
     for (const player of players) {
       const result = toResult(entryOf(player.id))
       if (result) results[player.id] = result
-      else missing.push(player.name)
     }
-    if (missing.length > 0) return setProblems([`Stiche fehlen: ${missing.join(', ')}`])
-    const round = { bombedTricks, results }
+    const round = { results }
     const found = validateRound(round, roundIndex, { config, players })
     setProblems(found)
     if (found.length === 0) onSave(round)
@@ -107,12 +114,6 @@ export function RoundEntry(props: Props) {
     )
   }
 
-  // Die Wolke trifft nur, wer einen Stich hat. Eine schon eingetragene Änderung bleibt sichtbar.
-  const cloudCandidates = players.filter((player) => {
-    const { tricksWon, cloud } = entryOf(player.id)
-    return (tricksWon ?? 0) > 0 || cloud !== 0
-  })
-
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
@@ -129,64 +130,80 @@ export function RoundEntry(props: Props) {
             <li key={player.id}>
               <TricksCard
                 name={player.name}
-                bid={finalBid({ bid: entry.bid ?? 0, cloud: entry.cloud })}
+                bid={finalBid({ bid: entry.bid ?? 0, cloud: entry.cloud ?? 0 })}
                 tricksWon={entry.tricksWon}
                 max={cards}
                 points={result && scoreResult(result)}
                 onChange={(tricksWon) => updateEntry(player.id, { tricksWon })}
-              />
+              >
+                {config.specialCards && (
+                  <CloudRow
+                    name={player.name}
+                    bid={entry.bid ?? 0}
+                    cloud={entry.cloud}
+                    disabled={cloudOwner !== undefined && entry.cloud === 0}
+                    onChange={(cloud) => updateEntry(player.id, { cloud })}
+                  />
+                )}
+              </TricksCard>
             </li>
           )
         })}
       </ul>
-      {config.specialCards && (
-        <Card size="sm" role="group" aria-label="Sonderkarten">
-          <CardHeader>
-            <h3 className="text-lg font-semibold">Sonderkarten</h3>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <span>Bombe: Stiche ohne Gewinner</span>
-              <Stepper
-                label="Stiche mit Bombe"
-                value={bombedTricks}
-                max={Math.min(MAX_USES, cards)}
-                onChange={(value) => setDraft({ ...draft, bombedTricks: value })}
-              />
-            </div>
-            {cloudCandidates.length > 0 && (
-              <div className="grid gap-2 border-t border-border pt-3">
-                <p>Wolke: neue Ansage</p>
-                <ul className="grid grid-cols-1 gap-2">
-                  {cloudCandidates.map((player) => {
-                    const { bid, cloud } = entryOf(player.id)
-                    const announced = bid ?? 0
-                    return (
-                      <li key={player.id} className="flex items-center justify-between gap-3">
-                        <span className="truncate font-semibold">{player.name}</span>
-                        <Stepper
-                          label={`Ansage mit Wolke ${player.name}`}
-                          value={announced + cloud}
-                          min={Math.max(0, announced - MAX_USES)}
-                          max={announced + MAX_USES}
-                          onChange={(value) => updateEntry(player.id, { cloud: value - announced })}
-                        />
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
       <ActionBar>
         <Problems items={problems} />
         <p className="text-center font-medium" aria-live="polite">
-          {tricks + bombedTricks} von {cards} Stichen verteilt
+          {tricks} von {cards} Stichen verteilt
+          {config.specialCards && (
+            <span className="block text-sm text-muted-foreground">Stiche mit Bombe zählen für niemanden.</span>
+          )}
         </p>
         <Button onClick={save}>Runde speichern</Button>
       </ActionBar>
+    </div>
+  )
+}
+
+interface CloudRowProps {
+  name: string
+  bid: number
+  cloud: number | null
+  /** Jemand anderes hat die Wolke. */
+  disabled: boolean
+  onChange: (cloud: number | null) => void
+}
+
+/** Wer den Stich mit der Wolke gewinnt, ändert seine Ansage um eins. */
+function CloudRow({ name, bid, cloud, disabled, onChange }: CloudRowProps) {
+  const chosen = cloud !== 0
+  return (
+    <div className="mt-2 flex items-center justify-between gap-3">
+      <Toggle
+        variant="outline"
+        className="min-h-12 px-4"
+        pressed={chosen}
+        disabled={disabled}
+        onPressedChange={(pressed) => onChange(pressed ? null : 0)}
+      >
+        <span className="sr-only">{name}: </span>
+        <Cloud /> Wolke
+      </Toggle>
+      {chosen && (
+        <div role="group" aria-label={`Ansage ${name} mit Wolke`} className="flex gap-2">
+          {[-1, 1].map((change) => (
+            <Toggle
+              key={change}
+              variant="outline"
+              className="min-h-12 min-w-14 text-lg font-bold tabular-nums"
+              pressed={cloud === change}
+              disabled={bid + change < 0}
+              onPressedChange={() => onChange(change)}
+            >
+              {formatDelta(change)}
+            </Toggle>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

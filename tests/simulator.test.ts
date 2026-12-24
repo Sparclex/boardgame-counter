@@ -45,7 +45,6 @@ describe('Gegenprobe mit simulierten Partien', () => {
         for (let index = 0; index < wizard.totalRounds(count); index++) {
           const { bombed, results } = playWizardRound(random, count, index + 1, specialCards)
           const round: wizard.WizardRound = {
-            bombedTricks: bombed,
             results: Object.fromEntries(
               results.map(({ bid, tricks, cloud }, i) => [`s${i}`, { bid, tricksWon: tricks, cloud }]),
             ),

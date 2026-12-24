@@ -63,7 +63,7 @@ Regeln für Karten bis 13 (Schmidt Spiele): https://www.schmidtspiele.de/files/P
 Die App fragt einmal, ob mit den Sonderkarten der Jubiläumseditionen gespielt wird; die Wahl steht danach in den Einstellungen.
 - 3–6 Spieler, Einzelwertung. 60 Karten: 20 Runden zu dritt, 15 zu viert, 12 zu fünft, 10 zu sechst; in Runde n je n Karten.
 - Ansage exakt erfüllt: 20 + 10 × Stiche. Verfehlt: −10 × |Ansage − Stiche|.
-- Mit Sonderkarten: Ein Stich mit Bombe gehört niemandem; die Wolke ändert die Ansage des Stichgewinners um +1 oder −1.
+- Mit Sonderkarten: Ein Stich mit Bombe gehört niemandem und wird nicht erfasst; die Wolke liegt bei höchstens einer Person und ändert die Ansage des Stichgewinners um +1 oder −1.
 - Gleichstand an der Spitze: mehrere Gewinner.
 - Ohne die Varianten des Regelhefts (Plus/minus Eins usw.).
 Quellen und Einzelheiten: [docs/RULES.md](docs/RULES.md)

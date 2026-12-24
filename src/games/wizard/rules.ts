@@ -24,8 +24,8 @@ export const resultSchema = z.strictObject({
 export type PlayerResult = z.infer<typeof resultSchema>
 
 export const wizardRoundSchema = z.strictObject({
-  /** Stiche mit Bombe; sie gehören niemandem. */
-  bombedTricks: count.max(MAX_USES),
+  /** Schrieb nur die erste Fassung der Maske. Für die Punkte ohne Bedeutung. */
+  bombedTricks: count.max(MAX_USES).optional(),
   /** Ergebnis je Spieler-ID. */
   results: z.record(z.string(), resultSchema),
 })
@@ -59,7 +59,7 @@ export function validateSetup({ players }: Context): string[] {
 }
 
 export function validateRound(round: WizardRound, roundIndex: number, { config, players }: Context): string[] {
-  const { bombedTricks, results } = round
+  const { results } = round
   const cards = cardsIn(roundIndex)
   if (cards > totalRounds(players.length)) return [`Das Spiel hat nur ${totalRounds(players.length)} Runden.`]
 
@@ -70,16 +70,15 @@ export function validateRound(round: WizardRound, roundIndex: number, { config, 
   if (list.some((result) => result.bid > cards || result.tricksWon > cards)) {
     return [`Ansage und Stiche dürfen höchstens ${cards} sein.`]
   }
-  if (!config.specialCards && (bombedTricks > 0 || list.some((result) => result.cloud !== 0))) {
-    return ['Bombe und Wolke gibt es nur mit Sonderkarten.']
+  if (!config.specialCards && list.some((result) => result.cloud !== 0)) {
+    return ['Die Wolke gibt es nur mit Sonderkarten.']
   }
 
   const problems: string[] = []
   const tricks = list.reduce((sum, result) => sum + result.tricksWon, 0)
-  if (tricks + bombedTricks !== cards) {
-    const bombed = bombedTricks > 0 ? ` und ${bombedTricks} mit Bombe` : ''
-    problems.push(`${tricks} Stiche${bombed} eingetragen, gespielt wurden ${cards}.`)
-  }
+  // Stiche mit Bombe gehören niemandem und fehlen darum in der Summe.
+  const fewest = config.specialCards ? cards - MAX_USES : cards
+  if (tricks > cards || tricks < fewest) problems.push(`${tricks} Stiche eingetragen, gespielt wurden ${cards}.`)
   if (list.some((result) => finalBid(result) < 0)) problems.push('Auch mit der Wolke ist die Ansage mindestens 0.')
   // Die Wolke wirkt nur auf den, der ihren Stich gewinnt.
   if (list.some((result) => Math.abs(result.cloud) > result.tricksWon)) {

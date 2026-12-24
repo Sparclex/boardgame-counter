@@ -8,7 +8,7 @@ Quelle: [FACTSHEET.md](FACTSHEET.md).
 | A2 | Tichu wertet die Beispiele aus `docs/RULES.md` richtig | Vitest, E2E |
 | A3 | Skull King wertet die Beispiele aus `docs/RULES.md` richtig, inklusive Runde 9/10 mit 8 Spielern | Vitest, E2E |
 | A3a | Skull King fragt einmal, ob die Karten bis 13 oder 14 gehen; eine spätere Änderung in den Einstellungen gilt nur für neue Spiele | Vitest, E2E |
-| A3b | Wizard wertet die Beispiele aus `docs/RULES.md` richtig, endet je nach Spielerzahl nach 10 bis 20 Runden und kennt Bombe und Wolke der Jubiläumseditionen | Vitest, E2E |
+| A3b | Wizard wertet die Beispiele aus `docs/RULES.md` richtig, endet je nach Spielerzahl nach 10 bis 20 Runden und kennt die Wolke der Jubiläumseditionen, wählbar bei einer Person je Runde | Vitest, E2E |
 | A4 | Eine korrigierte Runde rechnet alle Punkte neu; Rückgängig stellt den vorigen Stand her | Vitest, E2E |
 | A5 | Jede Aktion ist sofort gespeichert; Neuladen verliert nichts, auch keine angefangene Runde | E2E |
 | A6 | Export und Import aller Spiele sind verlustfrei; Unbekanntes bleibt als Archiv erhalten | Vitest, E2E |

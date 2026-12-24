@@ -8,6 +8,7 @@ import {
   expectTotals,
   openRound,
   saveRound,
+  setCloud,
   setStepper,
   startGame,
 } from './steps'
@@ -76,7 +77,7 @@ for (const [highestCard, count, seed] of [
   })
 }
 
-// Diese Partie enthält Bombe und Wolke.
+// Diese Partie enthält Bombe und Wolke in beide Richtungen, die Wolke höchstens einmal je Runde.
 test('Wizard mit Sonderkarten zu 6: simulierte Partie über die Oberfläche', async ({ page }) => {
   test.setTimeout(180_000)
   const random = createRandom(1)
@@ -90,9 +91,8 @@ test('Wizard mit Sonderkarten zu 6: simulierte Partie über die Oberfläche', as
     await openRound(page, round)
     await enterBids(page, Object.fromEntries(results.map(({ bid }, i) => [names[i], bid])))
     await enterTricks(page, Object.fromEntries(results.map(({ tricks }, i) => [names[i], tricks])))
-    if (bombed > 0) await setStepper(page, 'Stiche mit Bombe', bombed)
-    for (const [i, { bid, cloud, points }] of results.entries()) {
-      if (cloud !== 0) await setStepper(page, `Ansage mit Wolke ${names[i]}`, bid + cloud)
+    for (const [i, { cloud, points }] of results.entries()) {
+      await setCloud(page, names[i] ?? '', cloud)
       totals[i] = (totals[i] ?? 0) + points
       if (cloud !== 0) clouds += 1
     }

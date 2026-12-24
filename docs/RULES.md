@@ -130,12 +130,12 @@ Quellen:
 
 ### Sonderkarten
 
-Vor dem ersten Spiel fragt die App, ob mit Sonderkarten gespielt wird. Die Antwort steht als `specialCards` in der Session. Nur zwei Karten ändern, was gezählt wird:
+Vor dem ersten Spiel fragt die App, ob mit Sonderkarten gespielt wird. Die Antwort steht als `specialCards` in der Session. Zwei Karten wirken auf die Zählung, eingetragen wird nur die Wolke:
 
-- **Bombe:** Der Stich gehört niemandem. Die Stiche der Spieler und die Stiche mit Bombe ergeben zusammen die Kartenzahl.
+- **Bombe:** Der Stich gehört niemandem. Die App fragt nicht danach. Mit Sonderkarten dürfen darum bis zu zwei Stiche in der Summe fehlen.
 - **Wolke:** Wer ihren Stich gewinnt, ändert seine Ansage um +1 oder −1. Liegt die Bombe im selben Stich, entfällt das. Ob die Änderung am Ende der Runde (25 Jahre) oder sofort (30 Jahre) gilt, spielt für die Punkte keine Rolle.
 
-Die Hexe holt eine Karte aus dem Stich auf die Hand zurück. Bombe und Wolke wirken darum höchstens zweimal je Runde. Alle übrigen Sonderkarten entscheiden nur, wer einen Stich gewinnt.
+Die Hexe holt eine Karte aus dem Stich auf die Hand zurück. Bombe und Wolke wirken darum höchstens zweimal je Runde. Die Maske erlaubt die Wolke nur bei einer Person und nur einmal; eine zweite Wirkung durch die Hexe lässt sich nicht eintragen. Alle übrigen Sonderkarten entscheiden nur, wer einen Stich gewinnt.
 
 Die Hefte sagen nicht, ob die Wolke eine Ansage von 0 auf −1 senken darf. Die App lässt nur Ansagen ab 0 zu. Eine Ansage über der Kartenzahl ist möglich.
 

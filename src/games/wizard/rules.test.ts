@@ -3,8 +3,7 @@ import * as wizard from './rules'
 import type { PlayerResult, WizardRound } from './rules'
 
 const result = (bid: number, tricksWon: number, cloud = 0): PlayerResult => ({ bid, tricksWon, cloud })
-const round = (results: PlayerResult[], bombedTricks = 0): WizardRound => ({
-  bombedTricks,
+const round = (results: PlayerResult[]): WizardRound => ({
   results: Object.fromEntries(results.map((r, i) => [`p${i + 1}`, r])),
 })
 const table = (count: number, specialCards = false) => ({
@@ -35,18 +34,27 @@ describe('Wizard: Rundenprüfung', () => {
     expect(wizard.validateRound(round([result(2, 2), result(2, 0), result(0, 0)]), 2, table(3))).toHaveLength(1)
   })
 
-  it('zählt Stiche mit Bombe für niemanden', () => {
-    const bombed = round([result(1, 1), result(1, 1), result(0, 0)], 1)
-    expect(wizard.validateRound(bombed, 2, table(3, true))).toEqual([])
-    expect(wizard.validateRound(bombed, 1, table(3, true))).toHaveLength(1)
+  it('lässt mit Sonderkarten bis zu zwei Stiche für die Bombe offen', () => {
+    const sweep = (tricks: number) => round([result(4, tricks), result(0, 0), result(0, 0)])
+    const problems = (specialCards: boolean) =>
+      [1, 2, 3, 4].map((tricks) => wizard.validateRound(sweep(tricks), 3, table(3, specialCards)).length)
+    expect(problems(true)).toEqual([1, 0, 0, 0])
+    expect(problems(false)).toEqual([1, 1, 1, 0])
+    const tooMany = round([result(4, 4), result(1, 1), result(0, 0)])
+    expect(wizard.validateRound(tooMany, 3, table(3, true))).toHaveLength(1)
   })
 
-  it('kennt Bombe und Wolke nur mit Sonderkarten', () => {
-    const bombed = round([result(1, 1), result(1, 1), result(0, 0)], 1)
+  it('kennt die Wolke nur mit Sonderkarten', () => {
     const clouded = round([result(1, 2, 1), result(1, 1), result(0, 0)])
     expect(wizard.validateRound(clouded, 2, table(3, true))).toEqual([])
-    expect(wizard.validateRound(bombed, 2, table(3))).toHaveLength(1)
     expect(wizard.validateRound(clouded, 2, table(3))).toHaveLength(1)
+  })
+
+  it('liest Runden der ersten Fassung, die Bombe und zwei Wolken speicherte', () => {
+    const saved = { bombedTricks: 1, ...round([result(0, 1, 1), result(2, 1, -1), result(0, 0)]) }
+    const parsed = wizard.wizardRoundSchema.parse(saved)
+    expect(wizard.validateRound(parsed, 2, table(3, true))).toEqual([])
+    expect(wizard.scoreRound(parsed)).toEqual({ p1: 30, p2: 30, p3: 20 })
   })
 
   it.each<[string, PlayerResult[]]>([

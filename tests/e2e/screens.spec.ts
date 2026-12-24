@@ -8,7 +8,7 @@ import {
   expectTichuRound,
   openRound,
   saveRound,
-  setStepper,
+  setCloud,
   startGame,
 } from './steps'
 
@@ -109,8 +109,7 @@ for (const { title, colorScheme, viewport } of [
       await openRound(page, 1)
       await enterBids(page, { [LONG]: 0, Finn: 0, Gina: 1 })
       await enterTricks(page, { [LONG]: 1, Finn: 0, Gina: 0 })
-      await setStepper(page, `Ansage mit Wolke ${LONG}`, 1)
-      await page.getByRole('group', { name: 'Sonderkarten' }).scrollIntoViewIfNeeded()
+      await setCloud(page, LONG, 1)
       await checkScreen(page, 'wizard-stiche')
       await saveRound(page)
       await checkScreen(page, 'wizard-tafel')
