@@ -13,20 +13,21 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M9 Startseite neu, eigene Spielauswahl, Backup in den Einstellungen
 - [x] M10 Prüfwerkzeug: Netlify-Server, Simulator, Orb-Setup, Beispieldaten
 - [x] M11 Titelbilder der Spiele statt Icons
+- [x] M12 Tichu: laufende Runde immer auf der Punktetafel, frühere Runden antippen zum Korrigieren
 
 **Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Push und Deployment brauchen eine Freigabe.
 
 ## Testnachweis
 
-24.12.2026, Node 26.15, nach gelöschtem `node_modules` und gelöschten Browsern: `.agents/setup`, dann `npm run verify`.
+24.12.2026, Node 26.15, `npm run verify` mit dem Stand von M12. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
 
 | Prüfung | Ergebnis |
 | --- | --- |
 | Typecheck, Lint, Build | ohne Fehler |
 | Unit-Tests | 84 von 84 bestanden |
-| E2E gegen den Release-Build mit Netlify-Headern | 38 von 38 bestanden (Chromium und WebKit) |
+| E2E gegen den Release-Build mit Netlify-Headern | 40 von 40 bestanden (Chromium und WebKit) |
 | Gegenprobe durch `tests/simulator.ts` | 2100 Skull-King-Partien (2 bis 8 Spieler) und 20 000 Tichu-Runden ohne Abweichung; zusätzlich 4 Partien über die Oberfläche |
-| Absichtlich eingebaute Fehler | 8 von den Unit-Tests, 10 von den E2E-Tests erkannt |
+| Absichtlich eingebaute Fehler | 8 von den Unit-Tests, 11 von den E2E-Tests erkannt |
 
 Dabei gefunden und behoben:
 
@@ -49,6 +50,6 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 | Datum | Arbeit | Kosten |
 | --- | --- | --- |
 | 24.12.2026 | M1 bis M8 | Amp-Guthaben vorher und nachher gleich. Das Modell lief über ein Abonnement; Tokenzahlen dazu liefert die Abfrage nicht. |
-| 24.12.2026 | M9 und M10 | nicht messbar, siehe oben |
+| 24.12.2026 | M9 bis M12 | nicht messbar, siehe oben |
 
 Ein Kostenlimit war nicht vorgegeben.

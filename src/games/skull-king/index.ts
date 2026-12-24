@@ -21,6 +21,7 @@ export const skullKing: GameDefinition<rules.SkullKingConfig, rules.SkullKingRou
   scoreRound: rules.scoreRound,
   calculateTotals: rules.calculateTotals,
   getGameStatus: rules.getGameStatus,
+  inlineEntry: false,
   Setup,
   RoundEntry,
   Scoreboard,

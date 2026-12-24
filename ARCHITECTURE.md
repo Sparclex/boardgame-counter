@@ -31,6 +31,8 @@ Punkte werden nie gespeichert. Eine Korrektur rechnet deshalb das ganze Spiel ne
 
 `GameDefinition<Config, Round>` in `src/core/game.ts` ist der Vertrag, `src/games/registry.ts` die explizite Liste. Die Registry löscht die Typparameter an genau einer Stelle (`registerGame`). Das ist sicher, weil der Core nur Daten übergibt, die `openSession` mit den Schemas desselben Spiels geprüft hat.
 
+`inlineEntry` legt fest, wo die laufende Runde eingetragen wird: bei Tichu direkt auf der Punktetafel, bei Skull King auf einer eigenen Seite. Die Tafel erhält die Maske als `currentRound` und bestimmt nur deren Platz. Korrekturen früherer Runden laufen bei beiden Spielen über `/spiel/:id/runde/:n`.
+
 Ein neues Spiel braucht einen Ordner unter `src/games/`, eine `GameDefinition` und einen Eintrag in der Registry.
 
 ## Persistenz

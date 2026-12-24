@@ -26,7 +26,6 @@ const draftSchema = z.object({
 type Draft = z.infer<typeof draftSchema>
 
 const CALLS: { value: Call; label: string }[] = [
-  { value: 'none', label: 'Keine' },
   { value: 'small', label: 'Tichu' },
   { value: 'grand', label: 'Grosses' },
 ]
@@ -75,38 +74,50 @@ export function RoundEntry(props: Props) {
     if (found.length === 0 && typeof round !== 'string') onSave(round)
   }
 
+  const preview = (team: 'A' | 'B') => (
+    <p
+      aria-live="polite"
+      className={`text-center text-xl font-bold tabular-nums ${team === 'A' ? 'text-team-a' : 'text-team-b'}`}
+    >
+      <span className="sr-only">Diese Runde für {teamLabel(team)}: </span>
+      <span data-testid={`preview-${team}`}>{scores ? formatDelta(scores[team]) : '–'}</span>
+    </p>
+  )
+
   return (
-    <div className="flex flex-1 flex-col gap-5">
-      <section>
-        <h2 className="mb-2 font-semibold">Ansagen</h2>
-        <div className="grid gap-2">
-          {players.map((player) => (
-            <div key={player.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] items-center gap-3">
+    <div className="flex flex-1 flex-col gap-3">
+      <ul className="grid grid-cols-1 gap-1.5">
+        {players.map((player) => {
+          const call = draft.calls[player.id] ?? 'none'
+          return (
+            <li key={player.id} className="grid grid-cols-[minmax(0,1fr)_repeat(3,auto)] items-center gap-1.5">
               <span className={`truncate font-semibold ${teamOf(player.id, config) === 'A' ? 'text-team-a' : 'text-team-b'}`}>
                 {player.name}
               </span>
-              <Choice
-                legend={`Ansage ${player.name}`}
-                hideLegend
-                className="grid-cols-3"
-                options={CALLS}
-                value={draft.calls[player.id] ?? 'none'}
-                onChange={(call) => update({ calls: { ...draft.calls, [player.id]: call } })}
+              {CALLS.map(({ value, label }) => (
+                <Toggle
+                  key={value}
+                  label={label}
+                  playerName={player.name}
+                  pressed={call === value}
+                  // Nochmals tippen nimmt die Ansage zurück.
+                  onClick={() => update({ calls: { ...draft.calls, [player.id]: call === value ? 'none' : value } })}
+                />
+              ))}
+              <Toggle
+                label="Zuerst"
+                playerName={player.name}
+                pressed={draft.firstOut === player.id}
+                onClick={() => update({ firstOut: player.id })}
               />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <Choice
-        legend="Zuerst fertig"
-        options={players.map((player) => ({ value: player.id, label: player.name }))}
-        value={draft.firstOut}
-        onChange={(firstOut) => update({ firstOut })}
-      />
+            </li>
+          )
+        })}
+      </ul>
 
       <Choice
         legend="Ausgang"
+        hideLegend
         options={[
           { value: 'cards', label: 'Karten zählen' },
           { value: 'double', label: 'Doppelsieg' },
@@ -116,63 +127,73 @@ export function RoundEntry(props: Props) {
       />
 
       {draft.kind === 'cards' && (
-        <section>
-          <h2 className="mb-2 font-semibold">Kartenpunkte</h2>
-          <div className="rounded-2xl bg-surface p-4">
-            <div className="flex justify-between gap-4 text-4xl font-bold tabular-nums">
-              <span className="text-team-a">{cardPoints === null ? '–' : formatPoints(cardPoints)}</span>
-              <span className="text-team-b">{cardPoints === null ? '–' : formatPoints(100 - cardPoints)}</span>
-            </div>
-            <div className="flex justify-between gap-4 text-sm text-muted">
-              <span className="truncate">{teamLabel('A')}</span>
-              <span className="truncate">{teamLabel('B')}</span>
-            </div>
-            <input
-              type="range"
-              className="mt-2 h-12 w-full accent-primary"
-              aria-label={`Kartenpunkte ${teamLabel('A')}`}
-              aria-valuetext={cardPoints === null ? 'nicht eingegeben' : `${cardPoints} zu ${100 - cardPoints}`}
-              min={-25}
-              max={125}
-              step={5}
-              value={cardPoints ?? 50}
-              onChange={(event) => update({ teamACardPoints: Number(event.target.value) })}
-            />
-            <div className="mt-1 grid grid-cols-3 gap-2">
-              <Button
-                variant="secondary"
-                aria-label={`5 Punkte mehr für ${teamLabel('A')}`}
-                onClick={() => update({ teamACardPoints: Math.min(125, (cardPoints ?? 45) + 5) })}
-              >
-                +5
-              </Button>
-              <Button variant="secondary" onClick={() => update({ teamACardPoints: 50 })}>
-                50 : 50
-              </Button>
-              <Button
-                variant="secondary"
-                aria-label={`5 Punkte mehr für ${teamLabel('B')}`}
-                onClick={() => update({ teamACardPoints: Math.max(-25, (cardPoints ?? 55) - 5) })}
-              >
-                +5
-              </Button>
-            </div>
+        <section aria-label="Kartenpunkte" className="rounded-2xl bg-surface p-3">
+          <div className="flex items-center justify-between gap-2 text-3xl font-bold tabular-nums">
+            <Button
+              variant="secondary"
+              className="text-base"
+              aria-label={`+5 Punkte für ${teamLabel('A')}`}
+              onClick={() => update({ teamACardPoints: Math.min(125, (cardPoints ?? 45) + 5) })}
+            >
+              +5
+            </Button>
+            <span className="text-team-a">{cardPoints === null ? '–' : formatPoints(cardPoints)}</span>
+            <span className="text-muted">:</span>
+            <span className="text-team-b">{cardPoints === null ? '–' : formatPoints(100 - cardPoints)}</span>
+            <Button
+              variant="secondary"
+              className="text-base"
+              aria-label={`+5 Punkte für ${teamLabel('B')}`}
+              onClick={() => update({ teamACardPoints: Math.max(-25, (cardPoints ?? 55) - 5) })}
+            >
+              +5
+            </Button>
           </div>
+          <input
+            type="range"
+            className="block h-11 w-full accent-primary"
+            aria-label={`Kartenpunkte ${teamLabel('A')}`}
+            aria-valuetext={cardPoints === null ? 'nicht eingegeben' : `${cardPoints} zu ${100 - cardPoints}`}
+            min={-25}
+            max={125}
+            step={5}
+            value={cardPoints ?? 50}
+            onChange={(event) => update({ teamACardPoints: Number(event.target.value) })}
+          />
         </section>
       )}
 
       <ActionBar>
         <Problems items={problems} />
-        <div aria-live="polite" className="grid grid-cols-2 gap-3 text-lg font-bold tabular-nums">
-          {(['A', 'B'] as const).map((team) => (
-            <p key={team} className={`flex justify-between gap-2 ${team === 'A' ? 'text-team-a' : 'text-team-b'}`}>
-              <span className="truncate">{teamLabel(team)}</span>
-              <span data-testid={`preview-${team}`}>{scores ? formatDelta(scores[team]) : '–'}</span>
-            </p>
-          ))}
+        <div className="grid grid-cols-[3.75rem_minmax(0,1fr)_3.75rem] items-center gap-1">
+          {preview('A')}
+          <Button className="whitespace-nowrap" onClick={save}>
+            Runde speichern
+          </Button>
+          {preview('B')}
         </div>
-        <Button onClick={save}>Runde speichern</Button>
       </ActionBar>
     </div>
+  )
+}
+
+interface ToggleProps {
+  label: string
+  playerName: string
+  pressed: boolean
+  onClick: () => void
+}
+
+function Toggle({ label, playerName, pressed, onClick }: ToggleProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-label={`${playerName}: ${label}`}
+      className="min-h-11 rounded-xl border border-control bg-surface px-2 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary min-[400px]:px-3 min-[400px]:text-base"
+      onClick={onClick}
+    >
+      {label}
+    </button>
   )
 }

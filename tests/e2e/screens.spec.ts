@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, openRound, saveRound, startGame } from './steps'
+import { enterBids, enterTichu, enterTricks, expectTichuRound, openRound, saveRound, startGame } from './steps'
 
 /** Prüft einen Bildschirm auf Barrierefreiheit, Touch-Ziele und Breite und legt einen Screenshot ab. */
 async function checkScreen(page: Page, name: string) {
@@ -41,13 +41,14 @@ for (const { title, colorScheme, viewport } of [
       await page.goto('/neu/tichu')
       await checkScreen(page, 'tichu-setup')
       await startGame(page, 'Tichu', [LONG, 'Ben', 'Cleo', 'Dan'])
-      await openRound(page, 1)
+      await expectTichuRound(page, 1)
       await enterTichu(page, { firstOut: 'Ben', calls: { Ben: 'Grosses', Dan: 'Tichu' }, cards: 65 })
       await checkScreen(page, 'tichu-runde')
       await saveRound(page)
-      await openRound(page, 2)
+      await expectTichuRound(page, 2)
       await enterTichu(page, { firstOut: 'Cleo' })
       await saveRound(page)
+      await expectTichuRound(page, 3)
       await checkScreen(page, 'tichu-tafel')
 
       const names = [LONG, 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan', 'Kim', 'Leo']

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { startServer } from '../../scripts/serve.mjs'
 import { skullKingSession } from '../../src/core/test-sessions'
 import { expect, test } from './fixtures'
-import { enterTichu, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
+import { enterBids, enterTichu, enterTricks, expectTichuRound, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
 
 const TEAMS = ['Anna', 'Ben', 'Cleo', 'Dan']
 
@@ -21,7 +21,7 @@ test('Doppeltipp startet ein Spiel, speichert eine Runde und nimmt einen Schritt
   for (const [i, name] of TEAMS.entries()) await page.getByRole('textbox', { name: `Spieler ${i + 1}` }).fill(name)
   await page.getByRole('button', { name: 'Spiel starten' }).evaluate(doubleTap)
   for (const round of [1, 2]) {
-    await openRound(page, round)
+    await expectTichuRound(page, round)
     await enterTichu(page, { firstOut: 'Anna' })
     await page.getByRole('button', { name: 'Runde speichern' }).evaluate(doubleTap)
     await expectTotals(page, { A: String(round * 200) })
@@ -35,23 +35,40 @@ test('Doppeltipp startet ein Spiel, speichert eine Runde und nimmt einen Schritt
 })
 
 test('zwei Tabs: Eine neue Runde überschreibt keine, die inzwischen eingetragen wurde', async ({ page, context }) => {
-  await startGame(page, 'Tichu', TEAMS)
+  await startGame(page, 'Skull King', ['Eva', 'Finn', 'Gina'])
   const other = await context.newPage()
   await other.goto(page.url())
-  await openRound(other, 1)
-  await enterTichu(other, { firstOut: 'Cleo' })
+  // Zuerst beide öffnen: Sonst übernimmt das zweite Tab den Zwischenstand des ersten.
   await openRound(page, 1)
-  await enterTichu(page, { firstOut: 'Anna' })
+  await openRound(other, 1)
+  for (const [tab, winner] of [[page, 'Eva'], [other, 'Finn']] as const) {
+    const values = { Eva: 0, Finn: 0, Gina: 0, [winner]: 1 }
+    await enterBids(tab, values)
+    await enterTricks(tab, values)
+  }
   await saveRound(page)
 
   await other.getByRole('button', { name: 'Runde speichern' }).click()
   await expect(other.getByRole('alert')).toContainText('Diese Runde wurde bereits eingetragen.')
-  await expectTotals(page, { A: '200', B: '0' })
+  await expectTotals(page, { Eva: '20', Finn: '10', Gina: '10' })
+})
+
+test('zwei Tabs mit Tichu: Das zweite rückt zur nächsten Runde vor', async ({ page, context }) => {
+  await startGame(page, 'Tichu', TEAMS)
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await other.getByRole('button', { name: 'Cleo: Zuerst' }).click()
+  await enterTichu(page, { firstOut: 'Anna' })
+  await saveRound(page)
+
+  await expectTichuRound(other, 2)
+  await expectTotals(other, { A: '200', B: '0' })
+  await expect(other.getByRole('button', { name: 'Cleo: Zuerst' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('voller Speicher: Die Meldung erscheint einmal, die Eingabe bleibt stehen', async ({ page }) => {
   await startGame(page, 'Tichu', TEAMS)
-  await openRound(page, 1)
+  await expectTichuRound(page, 1)
   await page.evaluate(() => {
     IDBObjectStore.prototype.put = () => {
       throw new DOMException('voll', 'QuotaExceededError')
@@ -158,7 +175,7 @@ test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', as
   await page.goto(`${origin}/neu/tichu`)
   for (const [i, name] of TEAMS.entries()) await page.getByRole('textbox', { name: `Spieler ${i + 1}` }).fill(name)
   await page.getByRole('button', { name: 'Spiel starten' }).click()
-  await openRound(page, 1)
+  await expectTichuRound(page, 1)
   await enterTichu(page, { firstOut: 'Anna' })
   await saveRound(page)
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))

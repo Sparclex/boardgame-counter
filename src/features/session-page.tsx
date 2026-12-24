@@ -11,6 +11,7 @@ import type { Session } from '../core/session'
 import {
   deleteLastRound,
   deleteSession,
+  getDraft,
   getLastChange,
   getSession,
   setStatus,
@@ -18,35 +19,78 @@ import {
 } from '../data/sessions'
 import { registry } from '../games/registry'
 import { NotFound } from './not-found'
+import { RoundForm } from './round-form'
 import { formatDate, resultText } from './session-text'
 import { useAction } from './use-action'
 
 export function SessionPage() {
   const { sessionId = '' } = useParams()
   const loaded = useLiveQuery(
-    async () => ({ session: await getSession(sessionId), lastChange: await getLastChange(sessionId) }),
+    async () => {
+      const session = await getSession(sessionId)
+      return {
+        session,
+        lastChange: await getLastChange(sessionId),
+        draft: session && (await getDraft(sessionId, session.rounds.length)),
+      }
+    },
     [sessionId],
   )
   if (!loaded) return null
   if (!loaded.session) return <NotFound />
   const opened = openSession(loaded.session, registry)
-  if (opened.kind === 'ok') return <PlayableSession opened={opened} lastChange={loaded.lastChange?.label} />
+  if (opened.kind === 'ok') {
+    return <PlayableSession opened={opened} lastChange={loaded.lastChange?.label} draft={loaded.draft} />
+  }
   return (
     <ArchivedSession session={loaded.session} problems={opened.kind === 'invalid' ? opened.problems : undefined} />
   )
 }
 
-function PlayableSession({ opened, lastChange }: { opened: OpenedSession; lastChange?: string }) {
+interface PlayableSessionProps {
+  opened: OpenedSession
+  lastChange?: string
+  /** Zwischenstand der nächsten Runde. */
+  draft: unknown
+}
+
+function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
   const { session, game, context, totals, gameStatus, roundsAfterEnd } = opened
   const navigate = useNavigate()
   const { run, error } = useAction()
   const finished = session.status === 'finished'
+  const showsEntry = game.inlineEntry && !finished
+  const nextIndex = session.rounds.length
   const openRound = (index: number) => void navigate(`/spiel/${session.id}/runde/${index + 1}`)
 
   async function endGame() {
     // Das Ergebnis steht oben auf der Seite.
     if (await run(() => setStatus(session.id, 'finished'))) window.scrollTo(0, 0)
   }
+
+  const undoButton = lastChange && (
+    <Button variant="secondary" onClick={() => void run(() => undoLastChange(session.id))}>
+      <span>
+        Rückgängig: <span className="font-normal">{lastChange}</span>
+      </span>
+    </Button>
+  )
+  const currentRound = showsEntry && (
+    <section aria-labelledby="current-round" className="grid grid-cols-1 gap-2">
+      <h2 id="current-round" className="text-lg font-bold">
+        Runde {nextIndex + 1}
+      </h2>
+      {/* Der key leert die Maske, sobald eine Runde dazukommt oder wegfällt. */}
+      <RoundForm
+        key={nextIndex}
+        opened={opened}
+        roundIndex={nextIndex}
+        isNew
+        draft={draft}
+        onSaved={() => window.scrollTo(0, 0)}
+      />
+    </section>
+  )
 
   return (
     <Page title={game.name} subtitle={game.rulesLabel} back="/">
@@ -63,9 +107,17 @@ function PlayableSession({ opened, lastChange }: { opened: OpenedSession; lastCh
         </p>
       )}
 
-      <game.Scoreboard {...context} rounds={session.rounds} totals={totals} onEditRound={openRound} />
+      <game.Scoreboard
+        {...context}
+        rounds={session.rounds}
+        totals={totals}
+        currentRound={currentRound}
+        onEditRound={openRound}
+      />
 
-      <section aria-label="Weitere Aktionen" className="grid gap-2">
+      <section aria-label="Weitere Aktionen" className="grid gap-2 pb-4">
+        {showsEntry && <Problems items={error ? [error] : []} />}
+        {showsEntry && undoButton}
         {session.rounds.length > 0 && (
           <ConfirmDialog
             trigger={<Button variant="secondary">Letzte Runde löschen</Button>}
@@ -87,22 +139,16 @@ function PlayableSession({ opened, lastChange }: { opened: OpenedSession; lastCh
         <DeleteSession session={session} run={run} />
       </section>
 
-      <ActionBar>
-        <Problems items={error ? [error] : []} />
-        {lastChange && (
-          <Button variant="secondary" onClick={() => void run(() => undoLastChange(session.id))}>
-            <span>
-              Rückgängig: <span className="font-normal">{lastChange}</span>
-            </span>
-          </Button>
-        )}
-        {!finished && (
-          <Button onClick={() => openRound(session.rounds.length)}>Runde {session.rounds.length + 1} eintragen</Button>
-        )}
-        {finished && gameStatus.state === 'active' && (
-          <Button onClick={() => void run(() => setStatus(session.id, 'active'))}>Spiel fortsetzen</Button>
-        )}
-      </ActionBar>
+      {!showsEntry && (
+        <ActionBar>
+          <Problems items={error ? [error] : []} />
+          {undoButton}
+          {!finished && <Button onClick={() => openRound(nextIndex)}>Runde {nextIndex + 1} eintragen</Button>}
+          {finished && gameStatus.state === 'active' && (
+            <Button onClick={() => void run(() => setStatus(session.id, 'active'))}>Spiel fortsetzen</Button>
+          )}
+        </ActionBar>
+      )}
     </Page>
   )
 }

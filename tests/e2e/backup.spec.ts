@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { skullKingSession, tichuSession, unknownSession } from '../../src/core/test-sessions'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, expectTotals, openRound, saveRound, startGame } from './steps'
+import { enterBids, enterTichu, enterTricks, expectTichuRound, expectTotals, openRound, saveRound, startGame } from './steps'
 
 async function exportBackup(page: Page): Promise<string> {
   await page.goto('/einstellungen')
@@ -31,7 +31,7 @@ const sessionsIn = (text: string) =>
 
 test('gemischter Export und Import auf ein leeres Gerät ohne Datenverlust', async ({ page, browser }) => {
   await startGame(page, 'Tichu', ['Anna', 'Ben', 'Cleo', 'Dan'])
-  await openRound(page, 1)
+  await expectTichuRound(page, 1)
   await enterTichu(page, { firstOut: 'Anna', calls: { Anna: 'Tichu' }, cards: 40 })
   await saveRound(page)
   await startGame(page, 'Skull King', ['Eva', 'Finn'])

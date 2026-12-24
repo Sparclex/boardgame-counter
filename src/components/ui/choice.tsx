@@ -6,17 +6,16 @@ interface ChoiceProps<Value extends string> {
   options: { value: Value; label: string }[]
   value: Value | null
   onChange: (value: Value) => void
-  className?: string
 }
 
 /** Radiogruppe mit grossen Tippflächen. */
 export function Choice<Value extends string>(props: ChoiceProps<Value>) {
-  const { legend, hideLegend, options, value, onChange, className = 'grid-cols-2' } = props
+  const { legend, hideLegend, options, value, onChange } = props
   const name = useId()
   return (
     <fieldset className="min-w-0">
       <legend className={hideLegend ? 'sr-only' : 'mb-2 font-semibold'}>{legend}</legend>
-      <div className={`grid gap-2 ${className}`}>
+      <div className="grid grid-cols-2 gap-2">
         {options.map((option) => (
           <label
             key={option.value}

@@ -1,6 +1,6 @@
 import { createRandom, playSkullKingRound, playTichuRound } from '../simulator'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
+import { enterBids, enterTichu, enterTricks, expectTichuRound, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
 
 // Der Simulator zählt die Punkte aus gespielten Karten. Die App muss auf dieselben Zahlen kommen.
 
@@ -64,7 +64,7 @@ test('Tichu: simulierte Partie über die Oberfläche', async ({ page }) => {
   await startGame(page, 'Tichu', names)
   for (let round = 1; Math.max(...total) < 1000 || total[0] === total[1]; round++) {
     const { firstOut, calls, cards, points } = playTichuRound(random)
-    await openRound(page, round)
+    await expectTichuRound(page, round)
     const called = Object.fromEntries(calls.map((call, seat) => [names[seat], labels[call]]))
     await enterTichu(page, { firstOut: names[firstOut] ?? '', calls: called, cards })
     await saveRound(page)

@@ -21,6 +21,7 @@ export const tichu: GameDefinition<rules.TichuConfig, rules.TichuRound> = {
   scoreRound: rules.scoreRound,
   calculateTotals: rules.calculateTotals,
   getGameStatus: rules.getGameStatus,
+  inlineEntry: true,
   Setup,
   RoundEntry,
   Scoreboard,

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { ZodType } from 'zod'
 import type { Player } from './session'
 
@@ -37,6 +37,8 @@ export interface RoundEntryProps<Config, Round> extends GameContext<Config> {
 export interface ScoreboardProps<Config, Round> extends GameContext<Config> {
   rounds: Round[]
   totals: Scores
+  /** Maske der laufenden Runde, falls das Spiel `inlineEntry` setzt und noch läuft. */
+  currentRound?: ReactNode
   onEditRound: (roundIndex: number) => void
 }
 
@@ -59,6 +61,8 @@ export interface GameDefinition<Config, Round> {
   scoreRound: (round: Round, roundIndex: number, context: GameContext<Config>) => Scores
   calculateTotals: (rounds: Round[], context: GameContext<Config>) => Scores
   getGameStatus: (rounds: Round[], context: GameContext<Config>) => GameStatus
+  /** Zeigt die Eingabe der laufenden Runde direkt auf der Punktetafel statt auf einer eigenen Seite. */
+  inlineEntry: boolean
   Setup: ComponentType<SetupProps<Config>>
   RoundEntry: ComponentType<RoundEntryProps<Config, Round>>
   Scoreboard: ComponentType<ScoreboardProps<Config, Round>>

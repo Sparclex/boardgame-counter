@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { enterTichu, expectTotals, openRound, saveRound, startGame } from './steps'
+import { enterTichu, expectTotals, expectTichuRound, saveRound, startGame } from './steps'
 
 test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', async ({ page, context }) => {
   await page.goto('/')
@@ -19,7 +19,7 @@ test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', asyn
 
   const offline = await context.newPage()
   await startGame(offline, 'Tichu', ['Anna', 'Ben', 'Cleo', 'Dan'])
-  await openRound(offline, 1)
+  await expectTichuRound(offline, 1)
   await enterTichu(offline, { firstOut: 'Dan', cards: -25 })
   await saveRound(offline)
   await offline.reload()

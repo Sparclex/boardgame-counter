@@ -10,11 +10,17 @@ export async function startGame(page: Page, game: 'Tichu' | 'Skull King', names:
   while ((await fields.count()) > names.length) await page.getByRole('button', { name: /entfernen$/ }).last().click()
   for (const [index, name] of names.entries()) await fields.nth(index).fill(name)
   await page.getByRole('button', { name: 'Spiel starten' }).click()
-  await expect(page.getByRole('button', { name: 'Runde 1 eintragen' })).toBeVisible()
+  if (game === 'Tichu') await expectTichuRound(page, 1)
+  else await expect(page.getByRole('button', { name: 'Runde 1 eintragen' })).toBeVisible()
 }
 
 export async function openRound(page: Page, round: number) {
   await page.getByRole('button', { name: `Runde ${round} eintragen` }).click()
+  await expect(page.getByRole('heading', { name: `Runde ${round}`, exact: true })).toBeVisible()
+}
+
+/** Tichu zeigt die Maske der laufenden Runde immer auf der Punktetafel. */
+export async function expectTichuRound(page: Page, round: number) {
   await expect(page.getByRole('heading', { name: `Runde ${round}`, exact: true })).toBeVisible()
 }
 
@@ -25,11 +31,13 @@ interface TichuRound {
   cards?: number
 }
 
+/** Füllt eine leere Maske aus. */
 export async function enterTichu(page: Page, { firstOut, calls = {}, cards }: TichuRound) {
   for (const [player, call] of Object.entries(calls)) {
-    await page.getByRole('group', { name: `Ansage ${player}` }).getByRole('radio', { name: call }).check()
+    if (call === 'Keine') continue
+    await page.getByRole('button', { name: `${player}: ${call}`, exact: true }).click()
   }
-  await page.getByRole('group', { name: 'Zuerst fertig' }).getByRole('radio', { name: firstOut }).check()
+  await page.getByRole('button', { name: `${firstOut}: Zuerst`, exact: true }).click()
   if (cards === undefined) await page.getByRole('radio', { name: 'Doppelsieg' }).check()
   else await page.getByRole('slider').fill(String(cards))
 }

@@ -5,7 +5,7 @@ import { calculateTotals, getParties, scoreRound, type TichuConfig, type TichuRo
 const CALL_LABELS = { small: 'Tichu', grand: 'Grosses Tichu' }
 
 export function Scoreboard(props: ScoreboardProps<TichuConfig, TichuRound>) {
-  const { config, players, rounds, totals, onEditRound } = props
+  const { config, players, rounds, totals, currentRound, onEditRound } = props
   const context = { config, players }
   const [teamA, teamB] = getParties(context)
 
@@ -19,25 +19,28 @@ export function Scoreboard(props: ScoreboardProps<TichuConfig, TichuRound>) {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-3">
       <div className="grid grid-cols-2 gap-3">
         {[teamA, teamB].map((team, index) => (
           <section
             key={team?.id}
             aria-label={team?.label}
-            className={`min-w-0 rounded-2xl p-4 text-on-team ${index === 0 ? 'bg-team-a' : 'bg-team-b'}`}
+            className={`min-w-0 rounded-2xl px-4 py-3 text-on-team ${index === 0 ? 'bg-team-a' : 'bg-team-b'}`}
           >
-            <h2 className="line-clamp-2 min-h-12 font-semibold [overflow-wrap:anywhere]">{team?.label}</h2>
-            <p className="text-5xl font-bold tracking-tight tabular-nums" data-testid={`total-${team?.id}`}>
+            <h2 className="truncate font-semibold">{team?.label}</h2>
+            <p className="text-4xl font-bold tracking-tight tabular-nums" data-testid={`total-${team?.id}`}>
               {formatPoints(totals[team?.id ?? ''] ?? 0)}
             </p>
           </section>
         ))}
       </div>
-      <p className="text-center text-muted">Ziel: {config.targetScore} Punkte</p>
+
+      {currentRound}
+
+      <p className="text-center text-sm text-muted">Ziel: {config.targetScore} Punkte</p>
 
       {rounds.length > 0 && (
-        <ol className="grid grid-cols-1 gap-2">
+        <ol reversed aria-label="Gespielte Runden" className="grid grid-cols-1 gap-2">
           {rounds.map((round, index) => {
             const scores = scoreRound(round, index, context)
             const running = calculateTotals(rounds.slice(0, index + 1), context)
@@ -68,7 +71,7 @@ export function Scoreboard(props: ScoreboardProps<TichuConfig, TichuRound>) {
                 </button>
               </li>
             )
-          })}
+          }).reverse()}
         </ol>
       )}
     </div>
