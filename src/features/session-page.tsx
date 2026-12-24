@@ -138,7 +138,7 @@ function ArchivedSession({ session, problems }: { session: Session; problems?: s
       <p>
         {session.players.map((player) => player.name).join(', ')}
         <span className="block text-muted">
-          {session.rounds.length} Runden, zuletzt geändert {formatDate(session.updatedAt)}
+          Runden: {session.rounds.length}, zuletzt geändert {formatDate(session.updatedAt)}
         </span>
       </p>
       <details>

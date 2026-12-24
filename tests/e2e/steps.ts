@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test'
 
 export async function startGame(page: Page, game: 'Tichu' | 'Skull King', names: string[]) {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Neues Spiel' }).click()
   await page.getByRole('link', { name: game }).click()
   const fields = page.getByRole('textbox', { name: /^Spieler / })
   await expect(fields.first()).toBeVisible()
@@ -19,7 +20,7 @@ export async function openRound(page: Page, round: number) {
 
 interface TichuRound {
   firstOut: string
-  calls?: Record<string, 'Tichu' | 'Grosses'>
+  calls?: Record<string, 'Keine' | 'Tichu' | 'Grosses'>
   /** Kartenpunkte von Team A; ohne Angabe Doppelsieg. */
   cards?: number
 }

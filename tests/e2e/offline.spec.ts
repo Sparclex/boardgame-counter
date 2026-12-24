@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { enterTichu, expectTotals, openRound, saveRound, startGame } from './steps'
 
 test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', async ({ page, context }) => {
@@ -6,6 +6,14 @@ test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', asyn
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
+  // Der normale Browser-Cache kann eine Lücke im Offline-Cache verdecken, darf aber jederzeit geleert werden.
+  const missing = await page.evaluate(async () => {
+    const files = performance.getEntriesByType('resource').map((entry) => entry.name)
+    const cached = await Promise.all(files.map((file) => caches.match(file, { ignoreSearch: true })))
+    return { files: files.length, missing: files.filter((_, i) => !cached[i] && !files[i]?.endsWith('/sw.js')) }
+  })
+  expect(missing.files).toBeGreaterThan(1)
+  expect(missing.missing).toEqual([])
   await context.setOffline(true)
   await page.close()
 

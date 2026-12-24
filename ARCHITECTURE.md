@@ -7,9 +7,10 @@ src/
   core/        Session-Modell, GameDefinition, Auswertung, Migrationen, Backup-Logik (ohne React/Dexie-Zugriff)
   games/       registry.ts, tichu/, skull-king/ (rules.ts, Setup, RoundEntry, Scoreboard, Tests)
   data/        Dexie-Datenbank und atomare Schreibvorgänge
-  features/    Startseite, Spielansicht, Rundeneingabe, Verlauf, Backup
+  features/    Startseite mit Verlauf, Spielauswahl, Spielansicht, Rundeneingabe, Einstellungen mit Backup
   components/  gemeinsame UI-Bausteine
-tests/e2e/     Playwright gegen den Produktions-Build
+tests/         simulator.ts als unabhängige Gegenprobe, e2e/ mit Playwright gegen den Produktions-Build
+scripts/       serve.mjs: Auslieferung wie Netlify
 ```
 
 Abhängigkeiten zeigen in eine Richtung: `features → data → core` und `features → games → core`. `data` bekommt die Spiele über `games/registry.ts`.

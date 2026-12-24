@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { enterBids, enterTichu, enterTricks, openRound, saveRound, startGame } from './steps'
 
 /** Prüft einen Bildschirm auf Barrierefreiheit, Touch-Ziele und Breite und legt einen Screenshot ab. */
@@ -32,6 +33,11 @@ for (const { title, colorScheme, viewport } of [
 
     test(title, async ({ page }) => {
       test.slow()
+      await page.goto('/')
+      await expect(page.getByText('Noch keine Spiele')).toBeVisible()
+      await checkScreen(page, 'start-leer')
+      await page.goto('/neu')
+      await checkScreen(page, 'spielauswahl')
       await page.goto('/neu/tichu')
       await checkScreen(page, 'tichu-setup')
       await startGame(page, 'Tichu', [LONG, 'Ben', 'Cleo', 'Dan'])
@@ -63,8 +69,23 @@ for (const { title, colorScheme, viewport } of [
       await page.goto('/')
       await expect(page.getByRole('region', { name: 'Verlauf' })).toBeVisible()
       await checkScreen(page, 'start')
-      await page.goto('/backup')
-      await checkScreen(page, 'backup')
+      await page.goto('/einstellungen')
+      await checkScreen(page, 'einstellungen')
+      await page.getByLabel('Backup-Datei', { exact: true }).setInputFiles('tests/fixtures/demo-backup.json')
+      await expect(page.getByRole('region', { name: 'Importvorschau' })).toBeVisible()
+      await checkScreen(page, 'importvorschau')
+      await page.getByRole('button', { name: 'Alles ersetzen' }).click()
+      await page.getByRole('button', { name: 'Löschen und ersetzen' }).click()
+      await expect(page.getByText('Import abgeschlossen.')).toBeVisible()
+      await page.goto('/')
+      await expect(page.getByRole('region', { name: 'Verlauf' }).getByRole('listitem')).toHaveCount(3)
+      await checkScreen(page, 'start-voll')
+      await page.goto('/spiel/sk-gleichstand')
+      await expect(page.getByText('Gleichstand an der Spitze')).toBeVisible()
+      await checkScreen(page, 'skull-king-gleichstand')
+      await page.goto('/spiel/jass-archiv')
+      await expect(page.getByText('Diese App-Version kennt das Regelwerk nicht.')).toBeVisible()
+      await checkScreen(page, 'archiv')
     })
   })
 }

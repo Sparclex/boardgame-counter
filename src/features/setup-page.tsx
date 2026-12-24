@@ -25,7 +25,7 @@ export function SetupPage() {
   }
 
   return (
-    <Page title={game.name} subtitle={game.rulesLabel} back="/">
+    <Page title={game.name} subtitle={game.rulesLabel} back="/neu">
       <Problems items={error ? [error] : []} />
       <game.Setup onCreate={create} />
     </Page>

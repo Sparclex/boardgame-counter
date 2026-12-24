@@ -1,9 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
-/** Führt einen Schreibvorgang aus und macht Fehler sichtbar. Liefert false, wenn er scheitert. */
+/**
+ * Führt einen Schreibvorgang aus und macht Fehler sichtbar. Liefert false, wenn er scheitert.
+ * Ein Doppeltipp zählt einmal: Solange ein Vorgang läuft, wird kein zweiter gestartet.
+ */
 export function useAction() {
   const [error, setError] = useState<string | null>(null)
+  const running = useRef(false)
   async function run(action: () => Promise<unknown>): Promise<boolean> {
+    if (running.current) return false
+    running.current = true
     setError(null)
     try {
       await action()
@@ -11,6 +17,8 @@ export function useAction() {
     } catch (cause) {
       setError(describeError(cause))
       return false
+    } finally {
+      running.current = false
     }
   }
   return { run, error }

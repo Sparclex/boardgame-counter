@@ -6,7 +6,8 @@ import { sessionSchema, type Session } from './session'
 
 export const BACKUP_FORMAT = 'board-game-counter-backup'
 export const BACKUP_FORMAT_VERSION = 1
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024
+/** Reicht für Tausende Spiele: Ein eigener Export muss immer wieder importierbar sein. */
+export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 
 const backupHeaderSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
@@ -28,7 +29,7 @@ export interface Backup {
 export class BackupError extends Error {}
 
 export function createBackup(sessions: Session[], exportedAt: string): string {
-  return JSON.stringify({ format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, sessions }, null, 2)
+  return JSON.stringify({ format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, sessions })
 }
 
 /**

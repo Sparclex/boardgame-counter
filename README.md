@@ -18,8 +18,10 @@ npm run dev
 | `npm run test` | Unit- und Datenbanktests |
 | `npm run build` | statischer Build nach `dist/` |
 | `npm run test:e2e` | baut und testet in Chromium und WebKit |
+| `npm run verify` | alle Prüfungen nacheinander |
+| `npm run serve` | liefert `dist/` wie Netlify aus |
 
-Vor dem ersten E2E-Lauf: `npx playwright install --with-deps chromium webkit`. Die Tests legen Screenshots aller Bildschirme in `test-results/screens/` ab.
+Vor dem ersten E2E-Lauf: `npx playwright install --with-deps chromium webkit`. Die Tests legen Screenshots aller Bildschirme in `test-results/screens/` ab. Wie sich Änderungen von Hand prüfen lassen, steht in [AGENTS.md](AGENTS.md).
 
 ## Dokumente
 
@@ -29,11 +31,11 @@ Vor dem ersten E2E-Lauf: `npx playwright install --with-deps chromium webkit`. D
 
 ## Release-Checkliste
 
-- [ ] `npm ci`, danach alle fünf Prüfbefehle erfolgreich
+- [ ] `npm ci`, danach `npm run verify` erfolgreich
 - [ ] Wertung geändert? Neue `rulesVersion`, alte bleibt registriert
 - [ ] Datenform geändert? `SCHEMA_VERSION` erhöht, Migration und Test ergänzt
 - [ ] Version in `package.json` erhöht
 - [ ] iPhone (Safari) und Android (Chrome) von Hand: installieren, Flugmodus, neu starten, eine Runde eintragen, Backup exportieren und importieren
 - [ ] Freigabe für das Deployment liegt vor
-- [ ] Netlify: Header und SPA-Rewrite aus `netlify.toml` aktiv, Direktaufruf von `/backup` funktioniert
+- [ ] Netlify: Header und SPA-Rewrite aus `netlify.toml` aktiv, Direktaufruf von `/einstellungen` funktioniert
 - [ ] Update von der vorigen Version: Hinweis «Neue Version verfügbar» erscheint, Spiele bleiben erhalten

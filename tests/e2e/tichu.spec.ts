@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { enterTichu, expectTotals, openRound, saveRound, startGame } from './steps'
 
 test('Tichu: ganzes Spiel mit Korrektur, Undo und Spielende', async ({ page }) => {
@@ -42,7 +42,7 @@ test('Tichu: ganzes Spiel mit Korrektur, Undo und Spielende', async ({ page }) =
   await expectTotals(page, { A: '1170', B: '130' })
 
   await page.getByRole('link', { name: 'Zurück' }).click()
-  await expect(page.getByRole('region', { name: 'Verlauf' })).toContainText('Sieg: Anna & Ben')
+  await expect(page.getByRole('region', { name: 'Verlauf' })).toContainText('Anna & Ben gewinnt')
 
   // Löschen erst nach Bestätigung.
   await page.getByRole('region', { name: 'Verlauf' }).getByRole('link').click()

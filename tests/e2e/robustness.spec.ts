@@ -1,0 +1,177 @@
+import { execFileSync } from 'node:child_process'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { startServer } from '../../scripts/serve.mjs'
+import { skullKingSession } from '../../src/core/test-sessions'
+import { expect, test } from './fixtures'
+import { enterTichu, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
+
+const TEAMS = ['Anna', 'Ben', 'Cleo', 'Dan']
+
+/** Zwei Klicks, bevor die App den ersten verarbeitet hat. */
+const doubleTap = (element: Element) => {
+  ;(element as HTMLElement).click()
+  ;(element as HTMLElement).click()
+}
+
+test('Doppeltipp startet ein Spiel, speichert eine Runde und nimmt einen Schritt zurück', async ({ page }) => {
+  await page.goto('/neu/tichu')
+  for (const [i, name] of TEAMS.entries()) await page.getByRole('textbox', { name: `Spieler ${i + 1}` }).fill(name)
+  await page.getByRole('button', { name: 'Spiel starten' }).evaluate(doubleTap)
+  for (const round of [1, 2]) {
+    await openRound(page, round)
+    await enterTichu(page, { firstOut: 'Anna' })
+    await page.getByRole('button', { name: 'Runde speichern' }).evaluate(doubleTap)
+    await expectTotals(page, { A: String(round * 200) })
+  }
+  const undo = page.getByRole('button', { name: /^Rückgängig/ })
+  await undo.evaluate(doubleTap)
+  await expect(undo).toHaveText('Rückgängig: Runde 1 eingetragen')
+  await expectTotals(page, { A: '200' })
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Laufende Spiele' }).getByRole('listitem')).toHaveCount(1)
+})
+
+test('zwei Tabs: Eine neue Runde überschreibt keine, die inzwischen eingetragen wurde', async ({ page, context }) => {
+  await startGame(page, 'Tichu', TEAMS)
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await openRound(other, 1)
+  await enterTichu(other, { firstOut: 'Cleo' })
+  await openRound(page, 1)
+  await enterTichu(page, { firstOut: 'Anna' })
+  await saveRound(page)
+
+  await other.getByRole('button', { name: 'Runde speichern' }).click()
+  await expect(other.getByRole('alert')).toContainText('Diese Runde wurde bereits eingetragen.')
+  await expectTotals(page, { A: '200', B: '0' })
+})
+
+test('voller Speicher: Die Meldung erscheint einmal, die Eingabe bleibt stehen', async ({ page }) => {
+  await startGame(page, 'Tichu', TEAMS)
+  await openRound(page, 1)
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('voll', 'QuotaExceededError')
+    }
+    IDBObjectStore.prototype.add = IDBObjectStore.prototype.put
+  })
+  await enterTichu(page, { firstOut: 'Anna' })
+  // Schon der Zwischenstand scheitert, danach das Speichern mit derselben Meldung.
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('button', { name: 'Runde speichern' }).click()
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('alert')).toHaveText(
+    'Der Speicher des Geräts ist voll. Die Änderung wurde nicht gespeichert.',
+  )
+  await expect(page.getByRole('radio', { name: 'Doppelsieg' })).toBeChecked()
+})
+
+test('Ein Export mit 1000 grossen Spielen lässt sich wieder importieren', async ({ page, browser }) => {
+  test.slow()
+  const players = Array.from({ length: 8 }, (_, i) => ({ id: crypto.randomUUID(), name: `Spielerin ${i}` }))
+  const bonuses = { standard14: 0, black14: 0, mermaidByPirate: 0, pirateBySkullKing: 0, skullKingByMermaid: 0 }
+  const rounds = [1, 2, 3, 4, 5, 6, 7, 8, 8, 8].map((cardsDealt) => ({
+    cardsDealt,
+    results: Object.fromEntries(players.map(({ id }, i) => [id, { bid: 0, tricksWon: i === 0 ? cardsDealt : 0, bonuses }])),
+  }))
+  await page.goto('/')
+  await expect(page.getByText('Noch keine Spiele')).toBeVisible()
+  await page.evaluate(
+    (sessions) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('board-game-counter')
+        open.onsuccess = () => {
+          const write = open.result.transaction('sessions', 'readwrite')
+          for (const session of sessions) write.objectStore('sessions').add(session)
+          write.onerror = () => reject(write.error)
+          write.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+        }
+      }),
+    Array.from({ length: 1000 }, (_, i) => ({ ...skullKingSession(`s${i}`), players, rounds })),
+  )
+  await page.goto('/einstellungen')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '1000 Spiele exportieren' }).click()
+
+  const context = await browser.newContext()
+  const other = await context.newPage()
+  await other.goto('/einstellungen')
+  await other.getByLabel('Backup-Datei', { exact: true }).setInputFiles(await (await download).path())
+  await other.getByRole('button', { name: 'Zusammenführen' }).click()
+  await expect(other.getByRole('button', { name: '1000 Spiele exportieren' })).toBeVisible({ timeout: 30_000 })
+  await context.close()
+})
+
+test('abgeschossener Browser: Die angefangene Runde ist nach dem Neustart ohne Netz noch da', async ({
+  playwright,
+  browserName,
+  baseURL,
+}) => {
+  const profile = await mkdtemp(join(tmpdir(), 'punktezaehler-'))
+  const launch = () => playwright[browserName].launchPersistentContext(profile, { baseURL, locale: 'de-CH' })
+  const first = await launch()
+  const page = await first.newPage()
+  await startGame(page, 'Skull King', ['Eva', 'Finn', 'Gina'])
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await openRound(page, 1)
+  await setStepper(page, 'Ansage Finn', 1)
+  const url = page.url()
+  // So lange dauert der Griff zum Ausschalter mindestens.
+  await page.waitForTimeout(500)
+  for (const pid of execFileSync('pgrep', ['-f', '--', profile], { encoding: 'utf8' }).trim().split('\n')) {
+    try {
+      process.kill(Number(pid), 'SIGKILL')
+    } catch {
+      // Der Kindprozess endete schon mit dem Hauptprozess.
+    }
+  }
+  await first.close().catch(() => undefined)
+
+  const second = await launch()
+  await second.setOffline(true)
+  const restarted = await second.newPage()
+  await restarted.goto(url)
+  await expect(restarted.getByRole('group', { name: 'Ansage Finn' }).getByRole('status')).toHaveText('1')
+  await second.close()
+  await rm(profile, { recursive: true, force: true })
+})
+
+test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', async ({ page }) => {
+  const next = await mkdtemp(join(tmpdir(), 'punktezaehler-'))
+  await cp('dist', next, { recursive: true })
+  const html = await readFile(join(next, 'index.html'), 'utf8')
+  await writeFile(join(next, 'index.html'), html.replace('<html', '<html data-version="neu"'))
+  const worker = await readFile(join(next, 'sw.js'), 'utf8')
+  const changed = worker.replace(/(url:"index\.html",revision:")[^"]+/, '$1neu')
+  expect(changed).not.toBe(worker)
+  await writeFile(join(next, 'sw.js'), changed)
+
+  let root = 'dist'
+  const server = await startServer(() => root)
+  const origin = `http://localhost:${(server.address() as AddressInfo).port}`
+  await page.goto(`${origin}/neu/tichu`)
+  for (const [i, name] of TEAMS.entries()) await page.getByRole('textbox', { name: `Spieler ${i + 1}` }).fill(name)
+  await page.getByRole('button', { name: 'Spiel starten' }).click()
+  await openRound(page, 1)
+  await enterTichu(page, { firstOut: 'Anna' })
+  await saveRound(page)
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+
+  root = next
+  await page.reload()
+  const version = page.locator('html[data-version=neu]')
+  await expect(page.getByText('Neue Version verfügbar')).toBeVisible()
+  await expect(version).toHaveCount(0)
+  await page.getByRole('button', { name: 'Aktualisieren' }).click()
+  await expect(version).toHaveCount(1)
+  await expectTotals(page, { A: '200', B: '0' })
+  server.closeAllConnections()
+  server.close()
+  await rm(next, { recursive: true, force: true })
+})

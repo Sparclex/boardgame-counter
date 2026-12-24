@@ -13,7 +13,7 @@ import { registry } from '../games/registry'
 import { formatDate } from './session-text'
 import { useAction } from './use-action'
 
-export function BackupPage() {
+export function SettingsPage() {
   const sessions = useLiveQuery(listSessions)
   const [backup, setBackup] = useState<Backup | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -28,7 +28,7 @@ export function BackupPage() {
     setMessage(null)
     if (!file) return
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('Die Datei ist grösser als 5 MB.')
+      if (file.size > MAX_BACKUP_BYTES) throw new BackupError(`Die Datei ist grösser als ${MAX_BACKUP_BYTES / 1024 / 1024} MB.`)
       setBackup(parseBackup(await file.text(), registry))
     } catch (cause) {
       setFileError(cause instanceof BackupError ? cause.message : 'Die Datei konnte nicht gelesen werden.')
@@ -47,20 +47,20 @@ export function BackupPage() {
   }
 
   return (
-    <Page title="Backup" back="/">
+    <Page title="Einstellungen" back="/">
       <section className="grid gap-3 rounded-2xl bg-surface p-4">
-        <h2 className="text-lg font-semibold">Export</h2>
+        <h2 className="text-lg font-semibold">Backup exportieren</h2>
         <p className="text-muted">
           Speichert alle Spiele in einer Datei. Eine angefangene, noch nicht gespeicherte Runde und die
           Rückgängig-Schritte gehören nicht dazu.
         </p>
-        <Button disabled={!sessions || sessions.length === 0} onClick={() => sessions && downloadBackup(sessions)}>
+        <Button variant="secondary" disabled={!sessions || sessions.length === 0} onClick={() => sessions && downloadBackup(sessions)}>
           {sessions?.length ?? 0} {sessions?.length === 1 ? 'Spiel' : 'Spiele'} exportieren
         </Button>
       </section>
 
       <section className="grid gap-3 rounded-2xl bg-surface p-4">
-        <h2 className="text-lg font-semibold">Import</h2>
+        <h2 className="text-lg font-semibold">Backup importieren</h2>
         <label className="grid gap-2">
           <span className="text-muted">Backup-Datei wählen. Vor dem Import siehst du eine Vorschau.</span>
           <input

@@ -1,17 +1,18 @@
-import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { readFile, writeFile } from 'node:fs/promises'
+import type { Page } from '@playwright/test'
 import { skullKingSession, tichuSession, unknownSession } from '../../src/core/test-sessions'
+import { expect, test } from './fixtures'
 import { enterBids, enterTichu, enterTricks, expectTotals, openRound, saveRound, startGame } from './steps'
 
 async function exportBackup(page: Page): Promise<string> {
-  await page.goto('/backup')
+  await page.goto('/einstellungen')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: /exportieren$/ }).click()
   return readFile(await (await download).path(), 'utf8')
 }
 
 async function chooseFile(page: Page, content: string) {
-  await page.goto('/backup')
+  await page.goto('/einstellungen')
   await page
     .getByLabel('Backup-Datei', { exact: true })
     .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(content) })
@@ -51,7 +52,7 @@ test('gemischter Export und Import auf ein leeres Gerät ohne Datenverlust', asy
   expect(sessionsIn(await exportBackup(other))).toEqual(sessionsIn(exported))
 
   await other.goto('/')
-  await other.getByRole('link', { name: 'Anna & Ben 140 · Cleo & Dan 60' }).click()
+  await other.getByRole('link', { name: 'Anna & Ben 140 Cleo & Dan 60' }).click()
   await expectTotals(other, { A: '140', B: '60' })
   await otherDevice.close()
 })
@@ -89,11 +90,18 @@ test('fehlerhafte und zu grosse Dateien ändern nichts', async ({ page }) => {
   for (const [content, message] of [
     ['kein json', 'kein gültiges JSON'],
     [backupOf(unknownSession(), broken), 'Spiel 2 enthält ungültige Daten'],
-    [' '.repeat(5 * 1024 * 1024 + 1), 'grösser als 5 MB'],
   ] as const) {
     await chooseFile(page, content)
     await expect(page.getByRole('alert')).toContainText(message)
     await expect(page.getByRole('region', { name: 'Importvorschau' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '1 Spiel exportieren' })).toBeVisible()
   }
+
+  // Playwright überträgt so grosse Inhalte nur als Datei.
+  const large = test.info().outputPath('gross.json')
+  await writeFile(large, ' '.repeat(50 * 1024 * 1024 + 1))
+  await page.goto('/einstellungen')
+  await page.getByLabel('Backup-Datei', { exact: true }).setInputFiles(large)
+  await expect(page.getByRole('alert')).toContainText('grösser als 50 MB')
+  await expect(page.getByRole('button', { name: '1 Spiel exportieren' })).toBeVisible()
 })

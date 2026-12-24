@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { enterBids, enterTricks, expectTotals, openRound, saveRound, setStepper, startGame } from './steps'
 
 /** Liest den gespeicherten Zwischenstand, weil der Schreibvorgang asynchron ist. */

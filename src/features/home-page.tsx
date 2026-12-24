@@ -1,12 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Archive, Crown, Dices, Plus, Settings } from 'lucide-react'
 import { Link } from 'react-router'
+import { formatPoints } from '../components/format'
 import { Page } from '../components/page'
+import { ActionBar } from '../components/ui/action-bar'
 import { buttonClass } from '../components/ui/button'
-import { openSession } from '../core/open-session'
+import { openSession, type OpenedSession } from '../core/open-session'
 import type { Session } from '../core/session'
 import { listSessions } from '../data/sessions'
 import { registry } from '../games/registry'
-import { formatDate, resultText, standingsText } from './session-text'
+import { formatDate, outcome } from './session-text'
+
+/** So viele Zeilen zeigt eine Karte; der Rest steht im Spiel selbst. */
+const MAX_ROWS = 4
 
 export function HomePage() {
   const sessions = useLiveQuery(listSessions)
@@ -14,32 +20,27 @@ export function HomePage() {
   const finished = sessions?.filter((session) => session.status === 'finished') ?? []
 
   return (
-    <Page title="Punktezähler">
-      <section aria-labelledby="new-game">
-        <h2 id="new-game" className="mb-2 text-lg font-semibold">
-          Neues Spiel
-        </h2>
-        <div className="grid grid-cols-2 gap-3">
-          {registry.catalog.map((game) => (
-            <Link
-              key={game.id}
-              to={`/neu/${game.id}`}
-              className="flex min-h-32 flex-col justify-between rounded-2xl bg-primary p-4 text-on-primary active:scale-[0.98]"
-            >
-              <span className="text-2xl font-bold">{game.name}</span>
-              <span className="text-sm">{game.tagline}</span>
-            </Link>
-          ))}
+    <Page
+      title="Punktezähler"
+      action={
+        <Link to="/einstellungen" aria-label="Einstellungen" className="-mr-3 grid size-12 shrink-0 place-items-center">
+          <Settings />
+        </Link>
+      }
+    >
+      {sessions?.length === 0 && (
+        <div className="grid flex-1 place-content-center justify-items-center gap-3 text-center text-muted">
+          <Dices className="size-16" strokeWidth={1.5} />
+          <p className="text-lg">Noch keine Spiele</p>
         </div>
-      </section>
+      )}
       <SessionList title="Laufende Spiele" sessions={active} />
       <SessionList title="Verlauf" sessions={finished} />
-      {sessions?.length === 0 && <p className="text-muted">Noch keine Spiele. Wähle oben eines aus.</p>}
-      <footer className="mt-auto py-4">
-        <Link to="/backup" className={`${buttonClass('secondary')} w-full`}>
-          Backup: Export und Import
+      <ActionBar>
+        <Link to="/neu" className={buttonClass()}>
+          <Plus /> Neues Spiel
         </Link>
-      </footer>
+      </ActionBar>
     </Page>
   )
 }
@@ -49,10 +50,10 @@ function SessionList({ title, sessions }: { title: string; sessions: Session[] }
   return (
     <section aria-label={title}>
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
-      <ul className="grid grid-cols-1 gap-2">
+      <ul className="grid grid-cols-1 gap-3">
         {sessions.map((session) => (
           <li key={session.id}>
-            <SessionLink session={session} />
+            <SessionCard session={session} />
           </li>
         ))}
       </ul>
@@ -60,26 +61,68 @@ function SessionList({ title, sessions }: { title: string; sessions: Session[] }
   )
 }
 
-function SessionLink({ session }: { session: Session }) {
+function SessionCard({ session }: { session: Session }) {
   const opened = openSession(session, registry)
+  const playable = opened.kind === 'ok'
+  const Icon = playable ? opened.game.Icon : Archive
+  const isFinished = session.status === 'finished'
   const rounds = `${session.rounds.length} ${session.rounds.length === 1 ? 'Runde' : 'Runden'}`
+
   return (
     <Link to={`/spiel/${session.id}`} className="block rounded-2xl bg-surface p-4 active:bg-line">
-      <span className="flex justify-between gap-3">
-        <span className="truncate font-semibold">{opened.kind === 'ok' ? opened.game.name : session.gameId}</span>
-        <span className="shrink-0 text-sm text-muted">{rounds}</span>
-      </span>
-      {opened.kind === 'ok' ? (
-        <>
-          {session.status === 'finished' && <span className="block font-medium">{resultText(opened)}</span>}
-          <span className="block tabular-nums">{standingsText(opened)}</span>
-        </>
+      <span className="flex items-center gap-3">
+        <span
+          className={`grid size-11 shrink-0 place-items-center rounded-xl ${isFinished || !playable ? 'bg-line text-ink' : 'bg-primary text-on-primary'}`}
+        >
+          <Icon className="size-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="truncate text-lg font-bold">{playable ? opened.game.name : session.gameId}</span>{' '}
+            <span className="shrink-0 text-sm text-muted">{rounds}</span>
+          </span>{' '}
+          <span className="block text-sm text-muted">{formatDate(session.updatedAt)}</span>
+        </span>
+      </span>{' '}
+      {playable ? (
+        <Standings opened={opened} isFinished={isFinished} />
       ) : (
-        <span className="block font-medium">
+        <span className="mt-3 block border-t border-line pt-3">
           {opened.kind === 'unsupported' ? 'Archiv: Regelwerk nicht unterstützt' : 'Daten ungültig'}
         </span>
       )}
-      <span className="block text-sm text-muted">{formatDate(session.updatedAt)}</span>
     </Link>
+  )
+}
+
+function Standings({ opened, isFinished }: { opened: OpenedSession; isFinished: boolean }) {
+  const { standings, session } = opened
+  const label = outcome(opened)
+  const rows = standings.length > MAX_ROWS ? standings.slice(0, MAX_ROWS - 1) : standings
+  return (
+    <span className="mt-3 block border-t border-line pt-3">
+      {isFinished && label !== 'Sieg' && <span className="mb-1 block text-sm text-muted">{label}</span>}
+      {rows.map((standing) => {
+        // Vor der ersten Runde liegt niemand vorne.
+        const leads = standing.rank === 1 && session.rounds.length > 0
+        return (
+          <span key={standing.id} className={`flex gap-3 py-0.5 ${leads ? 'font-bold' : ''}`}>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {standing.label}
+              {isFinished && label === 'Sieg' && leads && (
+                <>
+                  <Crown className="ml-2 inline size-5 align-text-bottom text-team-b" />
+                  <span className="sr-only"> gewinnt</span>
+                </>
+              )}
+            </span>{' '}
+            <span className="shrink-0 tabular-nums">{formatPoints(standing.points)}</span>{' '}
+          </span>
+        )
+      })}
+      {rows.length < standings.length && (
+        <span className="block py-0.5 text-sm text-muted">und {standings.length - rows.length} weitere</span>
+      )}
+    </span>
   )
 }

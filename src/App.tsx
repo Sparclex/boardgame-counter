@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
-import { BackupPage } from './features/backup-page'
 import { ErrorBoundary } from './features/error-boundary'
 import { HomePage } from './features/home-page'
+import { NewGamePage } from './features/new-game-page'
 import { NotFound } from './features/not-found'
 import { RoundPage } from './features/round-page'
 import { SessionPage } from './features/session-page'
+import { SettingsPage } from './features/settings-page'
 import { SetupPage } from './features/setup-page'
 import { UpdatePrompt } from './features/update-prompt'
 
@@ -27,10 +28,11 @@ export function App() {
         <UpdatePrompt />
         <Routes>
           <Route index element={<HomePage />} />
+          <Route path="neu" element={<NewGamePage />} />
           <Route path="neu/:gameId" element={<SetupPage />} />
           <Route path="spiel/:sessionId" element={<SessionPage />} />
           <Route path="spiel/:sessionId/runde/:roundNumber" element={<RoundPage />} />
-          <Route path="backup" element={<BackupPage />} />
+          <Route path="einstellungen" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
