@@ -4,7 +4,7 @@ Quelle: [FACTSHEET.md](FACTSHEET.md).
 
 | Nr. | Akzeptanzkriterium | Nachweis |
 | --- | --- | --- |
-| A1 | Zwei Spiele stehen zur Wahl; Spiele lassen sich fortsetzen, beenden und nach Bestätigung löschen | E2E |
+| A1 | Zwei Spiele stehen zur Wahl, ohne gespeicherte Spiele direkt auf der Startseite; Spiele lassen sich fortsetzen, beenden und nach Bestätigung löschen | E2E |
 | A2 | Tichu wertet die Beispiele aus `docs/RULES.md` richtig | Vitest, E2E |
 | A3 | Skull King wertet die Beispiele aus `docs/RULES.md` richtig, inklusive Runde 9/10 mit 8 Spielern | Vitest, E2E |
 | A3a | Skull King fragt einmal, ob die Karten bis 13 oder 14 gehen; eine spätere Änderung in den Einstellungen gilt nur für neue Spiele | Vitest, E2E |

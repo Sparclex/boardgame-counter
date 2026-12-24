@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { formatDelta, formatPoints } from '../../components/format'
-import { ActionBar } from '../../components/ui/action-bar'
+import { ActionBar } from '../../components/action-bar'
 import { Button } from '../../components/ui/button'
-import { Choice } from '../../components/ui/choice'
-import { Problems } from '../../components/ui/problems'
+import { Card, CardContent } from '../../components/ui/card'
+import { Slider } from '../../components/ui/slider'
+import { Toggle } from '../../components/ui/toggle'
+import { Choice } from '../../components/choice'
+import { Problems } from '../../components/problems'
 import type { RoundEntryProps } from '../../core/game'
 import {
   callSchema,
@@ -29,6 +32,9 @@ const CALLS: { value: Call; label: string }[] = [
   { value: 'small', label: 'Tichu' },
   { value: 'grand', label: 'Grosses' },
 ]
+
+/** Drei Knöpfe je Spieler müssen auch auf 320 px in eine Zeile passen. */
+const TOGGLE = 'px-2 text-sm min-[400px]:px-3 min-[400px]:text-base'
 
 type Props = RoundEntryProps<TichuConfig, TichuRound>
 
@@ -91,25 +97,35 @@ export function RoundEntry(props: Props) {
           const call = draft.calls[player.id] ?? 'none'
           return (
             <li key={player.id} className="grid grid-cols-[minmax(0,1fr)_repeat(3,auto)] items-center gap-1.5">
-              <span className={`truncate font-semibold ${teamOf(player.id, config) === 'A' ? 'text-team-a' : 'text-team-b'}`}>
+              <span
+                className={`truncate font-semibold ${teamOf(player.id, config) === 'A' ? 'text-team-a' : 'text-team-b'}`}
+              >
                 {player.name}
               </span>
               {CALLS.map(({ value, label }) => (
                 <Toggle
                   key={value}
-                  label={label}
-                  playerName={player.name}
+                  variant="outline"
+                  className={TOGGLE}
+                  aria-label={`${player.name}: ${label}`}
                   pressed={call === value}
                   // Nochmals tippen nimmt die Ansage zurück.
-                  onClick={() => update({ calls: { ...draft.calls, [player.id]: call === value ? 'none' : value } })}
-                />
+                  onPressedChange={(pressed) =>
+                    update({ calls: { ...draft.calls, [player.id]: pressed ? value : 'none' } })
+                  }
+                >
+                  {label}
+                </Toggle>
               ))}
               <Toggle
-                label="Zuerst"
-                playerName={player.name}
+                variant="outline"
+                className={TOGGLE}
+                aria-label={`${player.name}: Zuerst`}
                 pressed={draft.firstOut === player.id}
-                onClick={() => update({ firstOut: player.id })}
-              />
+                onPressedChange={() => update({ firstOut: player.id })}
+              >
+                Zuerst
+              </Toggle>
             </li>
           )
         })}
@@ -127,40 +143,40 @@ export function RoundEntry(props: Props) {
       />
 
       {draft.kind === 'cards' && (
-        <section aria-label="Kartenpunkte" className="rounded-2xl bg-surface p-3">
-          <div className="flex items-center justify-between gap-2 text-3xl font-bold tabular-nums">
-            <Button
-              variant="secondary"
-              className="text-base"
-              aria-label={`+5 Punkte für ${teamLabel('A')}`}
-              onClick={() => update({ teamACardPoints: Math.min(125, (cardPoints ?? 45) + 5) })}
-            >
-              +5
-            </Button>
-            <span className="text-team-a">{cardPoints === null ? '–' : formatPoints(cardPoints)}</span>
-            <span className="text-muted">:</span>
-            <span className="text-team-b">{cardPoints === null ? '–' : formatPoints(100 - cardPoints)}</span>
-            <Button
-              variant="secondary"
-              className="text-base"
-              aria-label={`+5 Punkte für ${teamLabel('B')}`}
-              onClick={() => update({ teamACardPoints: Math.max(-25, (cardPoints ?? 55) - 5) })}
-            >
-              +5
-            </Button>
-          </div>
-          <input
-            type="range"
-            className="block h-11 w-full accent-primary"
-            aria-label={`Kartenpunkte ${teamLabel('A')}`}
-            aria-valuetext={cardPoints === null ? 'nicht eingegeben' : `${cardPoints} zu ${100 - cardPoints}`}
-            min={-25}
-            max={125}
-            step={5}
-            value={cardPoints ?? 50}
-            onChange={(event) => update({ teamACardPoints: Number(event.target.value) })}
-          />
-        </section>
+        <Card size="sm" role="region" aria-label="Kartenpunkte">
+          <CardContent>
+            <div className="flex items-center justify-between gap-2 text-3xl font-bold tabular-nums">
+              <Button
+                variant="outline"
+                className="text-base"
+                aria-label={`+5 Punkte für ${teamLabel('A')}`}
+                onClick={() => update({ teamACardPoints: Math.min(125, (cardPoints ?? 45) + 5) })}
+              >
+                +5
+              </Button>
+              <span className="text-team-a">{cardPoints === null ? '–' : formatPoints(cardPoints)}</span>
+              <span className="text-muted-foreground">:</span>
+              <span className="text-team-b">{cardPoints === null ? '–' : formatPoints(100 - cardPoints)}</span>
+              <Button
+                variant="outline"
+                className="text-base"
+                aria-label={`+5 Punkte für ${teamLabel('B')}`}
+                onClick={() => update({ teamACardPoints: Math.max(-25, (cardPoints ?? 55) - 5) })}
+              >
+                +5
+              </Button>
+            </div>
+            <Slider
+              thumbLabel={`Kartenpunkte ${teamLabel('A')}`}
+              thumbValueText={cardPoints === null ? 'nicht eingegeben' : `${cardPoints} zu ${100 - cardPoints}`}
+              min={-25}
+              max={125}
+              step={5}
+              value={[cardPoints ?? 50]}
+              onValueChange={(value) => update({ teamACardPoints: Array.isArray(value) ? value[0] : value })}
+            />
+          </CardContent>
+        </Card>
       )}
 
       <ActionBar>
@@ -174,26 +190,5 @@ export function RoundEntry(props: Props) {
         </div>
       </ActionBar>
     </div>
-  )
-}
-
-interface ToggleProps {
-  label: string
-  playerName: string
-  pressed: boolean
-  onClick: () => void
-}
-
-function Toggle({ label, playerName, pressed, onClick }: ToggleProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      aria-label={`${playerName}: ${label}`}
-      className="min-h-11 rounded-xl border border-control bg-surface px-2 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary min-[400px]:px-3 min-[400px]:text-base"
-      onClick={onClick}
-    >
-      {label}
-    </button>
   )
 }

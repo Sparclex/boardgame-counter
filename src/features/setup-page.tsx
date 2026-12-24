@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Page } from '../components/page'
 import { Button } from '../components/ui/button'
-import { Problems } from '../components/ui/problems'
+import { Problems } from '../components/problems'
 import type { Player } from '../core/session'
 import { getEdition, setEdition } from '../data/editions'
 import { createSession } from '../data/sessions'
@@ -36,7 +36,7 @@ export function SetupPage() {
           {game.edition.options.map((option) => (
             <Button
               key={option.value}
-              variant="secondary"
+              variant="outline"
               onClick={() => {
                 setEdition(game, option.value)
                 chooseEdition(option.value)

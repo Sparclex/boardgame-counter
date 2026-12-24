@@ -15,7 +15,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
       <main role="alert" className="mx-auto grid max-w-xl gap-4 p-6">
         <h1 className="text-2xl font-bold">Etwas ist schiefgelaufen</h1>
         <p>Gespeicherte Spiele bleiben auf dem Gerät erhalten.</p>
-        <p className="text-sm text-muted">{this.state.error.message}</p>
+        <p className="text-sm text-muted-foreground">{this.state.error.message}</p>
         <Button onClick={() => location.assign(import.meta.env.BASE_URL)}>Neu laden</Button>
       </main>
     )

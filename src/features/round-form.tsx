@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Problems } from '../components/ui/problems'
+import { Problems } from '../components/problems'
 import type { OpenedSession } from '../core/open-session'
 import { addRound, saveDraft, updateRound } from '../data/sessions'
 import { describeError, useAction } from './use-action'

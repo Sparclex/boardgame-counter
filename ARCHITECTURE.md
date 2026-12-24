@@ -8,7 +8,7 @@ src/
   games/       registry.ts, tichu/, skull-king/ (rules.ts, Setup, RoundEntry, Scoreboard, Tests)
   data/        Dexie-Datenbank und atomare Schreibvorgänge
   features/    Startseite mit Verlauf, Spielauswahl, Spielansicht, Rundeneingabe, Einstellungen mit Backup
-  components/  gemeinsame UI-Bausteine
+  components/  gemeinsame UI-Bausteine; ui/ enthält die Komponenten von shadcn/ui auf Base UI
 tests/         simulator.ts als unabhängige Gegenprobe, e2e/ mit Playwright gegen den Produktions-Build
 scripts/       serve.mjs: Auslieferung wie Netlify
 ```

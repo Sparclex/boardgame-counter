@@ -1,13 +1,27 @@
+import { useId } from 'react'
 import type { Player } from '../core/session'
+import { Field, FieldLabel } from './ui/field'
+import { Input } from './ui/input'
 
 const MAX_LENGTH = 20
 
-export function NameField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function NameField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const id = useId()
   return (
-    <label className="block min-w-0 flex-1">
-      <span className="mb-1 block text-sm font-medium text-muted">{label}</span>
-      <input
-        className="min-h-12 w-full rounded-xl border border-control bg-surface px-3 text-lg"
+    <Field className="min-w-0 flex-1">
+      <FieldLabel htmlFor={id} className="text-muted-foreground">
+        {label}
+      </FieldLabel>
+      <Input
+        id={id}
         value={value}
         maxLength={MAX_LENGTH}
         autoComplete="off"
@@ -15,7 +29,7 @@ export function NameField({ label, value, onChange }: { label: string; value: st
         enterKeyHint="next"
         onChange={(event) => onChange(event.target.value)}
       />
-    </label>
+    </Field>
   )
 }
 

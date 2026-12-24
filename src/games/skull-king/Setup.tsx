@@ -1,8 +1,10 @@
+import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { NameField, createPlayers, validateNames } from '../../components/player-names'
-import { ActionBar } from '../../components/ui/action-bar'
+import { ActionBar } from '../../components/action-bar'
 import { Button } from '../../components/ui/button'
-import { Problems } from '../../components/ui/problems'
+import { Card, CardContent } from '../../components/ui/card'
+import { Problems } from '../../components/problems'
 import type { SetupProps } from '../../core/game'
 import { MIN_PLAYERS, hasGhost, maxPlayers, type SkullKingConfig } from './rules'
 
@@ -20,29 +22,37 @@ export function Setup({ edition, onCreate }: SetupProps<SkullKingConfig>) {
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
-      <div className="grid gap-3 rounded-2xl bg-surface p-4">
-        {names.map((name, index) => (
-          <div key={index} className="flex items-end gap-2">
-            <NameField label={`Spieler ${index + 1}`} value={name} onChange={(value) => setNames(names.with(index, value))} />
-            {names.length > MIN_PLAYERS && (
-              <button
-                type="button"
-                className="size-12 rounded-xl border border-control text-xl"
-                aria-label={`Spieler ${index + 1} entfernen`}
-                onClick={() => setNames(names.toSpliced(index, 1))}
-              >
-                ✕
-              </button>
-            )}
-          </div>
-        ))}
-        {names.length < maxPlayers(config) && (
-          <Button variant="secondary" onClick={() => setNames([...names, ''])}>
-            Spieler hinzufügen
-          </Button>
-        )}
-      </div>
-      {hasGhost(config, names.length) && <p className="text-muted">Graybeards Geist spielt eine dritte Hand.</p>}
+      <Card>
+        <CardContent className="grid gap-3">
+          {names.map((name, index) => (
+            <div key={index} className="flex items-end gap-2">
+              <NameField
+                label={`Spieler ${index + 1}`}
+                value={name}
+                onChange={(value) => setNames(names.with(index, value))}
+              />
+              {names.length > MIN_PLAYERS && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={`Spieler ${index + 1} entfernen`}
+                  onClick={() => setNames(names.toSpliced(index, 1))}
+                >
+                  <X />
+                </Button>
+              )}
+            </div>
+          ))}
+          {names.length < maxPlayers(config) && (
+            <Button variant="outline" onClick={() => setNames([...names, ''])}>
+              Spieler hinzufügen
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+      {hasGhost(config, names.length) && (
+        <p className="text-muted-foreground">Graybeards Geist spielt eine dritte Hand.</p>
+      )}
       <ActionBar>
         <Problems items={problems} />
         <Button type="submit">Spiel starten</Button>

@@ -3,8 +3,12 @@ import { expect, type Page } from '@playwright/test'
 /** Die Frage nach den Karten stellt Skull King nur beim ersten Mal; danach gilt die gemerkte Antwort. */
 export async function startGame(page: Page, game: 'Tichu' | 'Skull King', names: string[], highestCard: 13 | 14 = 14) {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Neues Spiel' }).click()
-  await page.getByRole('link', { name: game }).click()
+  // Ohne gespeicherte Spiele steht die Auswahl schon auf der Startseite.
+  const games = page.getByRole('list', { name: 'Neues Spiel' })
+  const newGame = page.getByRole('link', { name: 'Neues Spiel' })
+  await expect(games.or(newGame)).toBeVisible()
+  if (await newGame.isVisible()) await newGame.click()
+  await games.getByRole('link', { name: game }).click()
   const fields = page.getByRole('textbox', { name: /^Spieler / })
   const answer = page.getByRole('button', { name: `Bis ${highestCard}` })
   await expect(fields.first().or(answer)).toBeVisible()

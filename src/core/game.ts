@@ -54,7 +54,6 @@ export interface ScoreboardProps<Config, Round> extends GameContext<Config> {
 export interface GameDefinition<Config, Round> {
   id: string
   name: string
-  tagline: string
   /** Adresse des Titelbilds. Es liegt im Build, damit es offline erscheint. */
   cover: string
   /** Fixiert die Wertung je Session. Jede Änderung der Wertung braucht eine neue Version. */

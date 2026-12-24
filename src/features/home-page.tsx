@@ -1,14 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Archive, Crown, Dices, Plus, Settings } from 'lucide-react'
+import { Archive, Crown, Plus, Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import { formatPoints } from '../components/format'
 import { Page } from '../components/page'
-import { ActionBar } from '../components/ui/action-bar'
-import { buttonClass } from '../components/ui/button'
+import { ActionBar } from '../components/action-bar'
+import { buttonVariants } from '../components/ui/button'
+import { Card } from '../components/ui/card'
 import { openSession, type OpenedSession } from '../core/open-session'
 import type { Session } from '../core/session'
 import { listSessions } from '../data/sessions'
 import { registry } from '../games/registry'
+import { GameList } from './game-list'
 import { formatDate, outcome } from './session-text'
 
 /** So viele Zeilen zeigt eine Karte; der Rest steht im Spiel selbst. */
@@ -23,24 +25,25 @@ export function HomePage() {
     <Page
       title="Punktezähler"
       action={
-        <Link to="/einstellungen" aria-label="Einstellungen" className="-mr-3 grid size-12 shrink-0 place-items-center">
-          <Settings />
+        <Link
+          to="/einstellungen"
+          aria-label="Einstellungen"
+          className={buttonVariants({ variant: 'ghost', size: 'icon', className: '-mr-3' })}
+        >
+          <Settings className="size-6" />
         </Link>
       }
     >
-      {sessions?.length === 0 && (
-        <div className="grid flex-1 place-content-center justify-items-center gap-3 text-center text-muted">
-          <Dices className="size-16" strokeWidth={1.5} />
-          <p className="text-lg">Noch keine Spiele</p>
-        </div>
-      )}
+      {sessions?.length === 0 && <GameList />}
       <SessionList title="Laufende Spiele" sessions={active} />
       <SessionList title="Verlauf" sessions={finished} />
-      <ActionBar>
-        <Link to="/neu" className={buttonClass()}>
-          <Plus /> Neues Spiel
-        </Link>
-      </ActionBar>
+      {sessions && sessions.length > 0 && (
+        <ActionBar>
+          <Link to="/neu" className={buttonVariants()}>
+            <Plus /> Neues Spiel
+          </Link>
+        </ActionBar>
+      )}
     </Page>
   )
 }
@@ -68,30 +71,32 @@ function SessionCard({ session }: { session: Session }) {
   const rounds = `${session.rounds.length} ${session.rounds.length === 1 ? 'Runde' : 'Runden'}`
 
   return (
-    <Link to={`/spiel/${session.id}`} className="block rounded-2xl bg-surface p-4 active:bg-line">
-      <span className="flex items-center gap-3">
+    <Link to={`/spiel/${session.id}`} className="block rounded-xl">
+      <Card className="gap-0 px-4 active:bg-muted">
+        <span className="flex items-center gap-3">
+          {playable ? (
+            <img src={opened.game.cover} alt="" className="size-14 shrink-0 object-contain" />
+          ) : (
+            <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted">
+              <Archive className="size-7" />
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-lg font-bold">{playable ? opened.game.name : session.gameId}</span>{' '}
+              <span className="shrink-0 text-sm text-muted-foreground">{rounds}</span>
+            </span>{' '}
+            <span className="block text-sm text-muted-foreground">{formatDate(session.updatedAt)}</span>
+          </span>
+        </span>{' '}
         {playable ? (
-          <img src={opened.game.cover} alt="" className="size-14 shrink-0 object-contain" />
+          <Standings opened={opened} isFinished={isFinished} />
         ) : (
-          <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-line">
-            <Archive className="size-7" />
+          <span className="mt-3 block border-t border-border pt-3">
+            {opened.kind === 'unsupported' ? 'Archiv: Regelwerk nicht unterstützt' : 'Daten ungültig'}
           </span>
         )}
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-lg font-bold">{playable ? opened.game.name : session.gameId}</span>{' '}
-            <span className="shrink-0 text-sm text-muted">{rounds}</span>
-          </span>{' '}
-          <span className="block text-sm text-muted">{formatDate(session.updatedAt)}</span>
-        </span>
-      </span>{' '}
-      {playable ? (
-        <Standings opened={opened} isFinished={isFinished} />
-      ) : (
-        <span className="mt-3 block border-t border-line pt-3">
-          {opened.kind === 'unsupported' ? 'Archiv: Regelwerk nicht unterstützt' : 'Daten ungültig'}
-        </span>
-      )}
+      </Card>
     </Link>
   )
 }
@@ -101,8 +106,8 @@ function Standings({ opened, isFinished }: { opened: OpenedSession; isFinished: 
   const label = outcome(opened)
   const rows = standings.length > MAX_ROWS ? standings.slice(0, MAX_ROWS - 1) : standings
   return (
-    <span className="mt-3 block border-t border-line pt-3">
-      {isFinished && label !== 'Sieg' && <span className="mb-1 block text-sm text-muted">{label}</span>}
+    <span className="mt-3 block border-t border-border pt-3">
+      {isFinished && label !== 'Sieg' && <span className="mb-1 block text-sm text-muted-foreground">{label}</span>}
       {rows.map((standing) => {
         // Vor der ersten Runde liegt niemand vorne.
         const leads = standing.rank === 1 && session.rounds.length > 0
@@ -122,7 +127,7 @@ function Standings({ opened, isFinished }: { opened: OpenedSession; isFinished: 
         )
       })}
       {rows.length < standings.length && (
-        <span className="block py-0.5 text-sm text-muted">und {standings.length - rows.length} weitere</span>
+        <span className="block py-0.5 text-sm text-muted-foreground">und {standings.length - rows.length} weitere</span>
       )}
     </span>
   )

@@ -8,7 +8,6 @@ import * as rules from './rules'
 export const tichu: GameDefinition<rules.TichuConfig, rules.TichuRound> = {
   id: 'tichu',
   name: 'Tichu',
-  tagline: '4 Spieler, 2 Teams, bis 1000 Punkte',
   cover,
   rulesVersion: rules.TICHU_RULES_VERSION,
   configSchema: rules.tichuConfigSchema,

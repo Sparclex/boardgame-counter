@@ -17,12 +17,14 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M13 Öffentliches GitHub-Repository und Veröffentlichung auf GitHub Pages
 - [x] M14 Texte in App und Dokumenten gekürzt
 - [x] M15 Skull King: Frage nach der höchsten Karte (13 oder 14), änderbar in den Einstellungen
+- [x] M16 Startseite ohne Spiele zeigt direkt die Spielauswahl
+- [x] M17 UI-Bausteine auf shadcn/ui mit Base UI umgestellt, Spielauswahl nur mit Bildern
 
 **Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Die App liegt unter https://sparclex.github.io/boardgame-counter/. Weitere Pushes und Deployments brauchen eine Freigabe.
 
 ## Testnachweis
 
-24.12.2026, Node 26.15, `npm run verify` mit dem Stand von M15. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
+24.12.2026, Node 26.15, `npm run verify` mit dem Stand von M17. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
 
 | Prüfung | Ergebnis |
 | --- | --- |
@@ -39,11 +41,11 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 - Die Titelbilder (`src/games/*/cover.webp`) stammen aus einem [Produktbild von Abacusspiele](https://abacusspiele.de/produkt/tichu) (Drachenkarte) und dem [Schachtelbild von Schmidt Spiele](https://boardgamebliss.com/products/skull-king). Die Motive sind urheberrechtlich geschützt; die Erlaubnis der Verlage ist noch zu klären.
 - Das Skull-King-Regelheft nennt keine Kartenzahl für Zusatzrunden; der Tisch gibt sie ein ([docs/RULES.md](docs/RULES.md)).
 - `npm audit` meldet 4 moderate Schwachstellen (`minimatch` über `workbox-build`). Sie betreffen den Build, nicht die ausgelieferte App.
-- Das JavaScript-Bündel misst rund 556 kB (174 kB gzip). Vite warnt ab 500 kB.
+- Das JavaScript-Bündel misst rund 650 kB (210 kB gzip). Vite warnt ab 500 kB.
 
 ## Kostenprotokoll
 
 | Datum | Arbeit | Kosten |
 | --- | --- | --- |
 | 24.12.2026 | M1 bis M8 | über ein Abonnement, Tokenzahlen nicht abrufbar |
-| 24.12.2026 | M9 bis M15 | über ein Abonnement, Tokenzahlen nicht abrufbar |
+| 24.12.2026 | M9 bis M17 | über ein Abonnement, Tokenzahlen nicht abrufbar |

@@ -30,5 +30,6 @@ npx playwright install --with-deps chromium webkit   # einmalig; im Orb erledigt
 - Jede Änderung an Sessions läuft über `src/data/sessions.ts` in einer Dexie-Transaktion.
 - Unklare Regel: nicht raten, sondern in `docs/RULES.md` als offen festhalten.
 - Kein Backend, keine Secrets, keine Plugin-Plattform, keine Regelvarianten ohne Auftrag.
+- UI-Bausteine kommen von shadcn/ui mit Base UI: `npx shadcn@latest add <name>`, Farben über die Variablen in `src/index.css`. Neue Komponenten in `src/components/ui/` auf mindestens 44 px anpassen und unbenutzte löschen.
 - Oberfläche auf Deutsch, Schweizer Schreibweise (ss). Touch-Ziele mindestens 44 px.
 - `TASKS.md` nach jedem Schritt nachführen. Push und Deployment nur mit Freigabe; ein Push auf `main` im Remote `github` veröffentlicht die App.

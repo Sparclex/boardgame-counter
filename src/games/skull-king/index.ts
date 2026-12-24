@@ -8,7 +8,6 @@ import * as rules from './rules'
 export const skullKing: GameDefinition<rules.SkullKingConfig, rules.SkullKingRound> = {
   id: 'skull-king',
   name: 'Skull King',
-  tagline: '2 bis 8 Spieler, 10 Runden',
   cover,
   rulesVersion: rules.SKULL_KING_RULES_VERSION,
   configSchema: rules.skullKingConfigSchema,

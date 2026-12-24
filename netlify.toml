@@ -13,7 +13,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    # style-src: Radix fügt beim Öffnen eines Dialogs ein Style-Element ein.
+    # style-src: Base UI setzt Style-Attribute und Style-Elemente.
     Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"

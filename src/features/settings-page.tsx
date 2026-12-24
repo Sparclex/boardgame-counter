@@ -2,9 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { Page } from '../components/page'
 import { Button } from '../components/ui/button'
-import { Choice } from '../components/ui/choice'
-import { ConfirmDialog } from '../components/ui/confirm-dialog'
-import { Problems } from '../components/ui/problems'
+import { Card, CardContent, CardHeader } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Choice } from '../components/choice'
+import { ConfirmDialog } from '../components/confirm-dialog'
+import { Problems } from '../components/problems'
 import { BackupError, MAX_BACKUP_BYTES, createBackup, parseBackup, planImport, type Backup } from '../core/backup'
 import { openSession } from '../core/open-session'
 import type { EditionQuestion, RegisteredGame } from '../core/game'
@@ -30,7 +32,8 @@ export function SettingsPage() {
     setMessage(null)
     if (!file) return
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new BackupError(`Die Datei ist grösser als ${MAX_BACKUP_BYTES / 1024 / 1024} MB.`)
+      if (file.size > MAX_BACKUP_BYTES)
+        throw new BackupError(`Die Datei ist grösser als ${MAX_BACKUP_BYTES / 1024 / 1024} MB.`)
       setBackup(parseBackup(await file.text(), registry))
     } catch (cause) {
       setFileError(cause instanceof BackupError ? cause.message : 'Die Datei konnte nicht gelesen werden.')
@@ -50,36 +53,53 @@ export function SettingsPage() {
 
   return (
     <Page title="Einstellungen" back="/">
-      {registry.catalog.map((game) => game.edition && <EditionSetting key={game.id} game={game} edition={game.edition} />)}
+      {registry.catalog.map(
+        (game) => game.edition && <EditionSetting key={game.id} game={game} edition={game.edition} />,
+      )}
 
-      <section className="grid gap-3 rounded-2xl bg-surface p-4">
-        <h2 className="text-lg font-semibold">Backup exportieren</h2>
-        <p className="text-muted">Ohne angefangene Runden.</p>
-        <Button variant="secondary" disabled={!sessions || sessions.length === 0} onClick={() => sessions && downloadBackup(sessions)}>
-          {sessions?.length ?? 0} {sessions?.length === 1 ? 'Spiel' : 'Spiele'} exportieren
-        </Button>
-      </section>
+      <Card>
+        <CardHeader>
+          <h2 className="text-lg font-semibold">Backup exportieren</h2>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          <p className="text-muted-foreground">Ohne angefangene Runden.</p>
+          <Button
+            variant="outline"
+            disabled={!sessions || sessions.length === 0}
+            onClick={() => sessions && downloadBackup(sessions)}
+          >
+            {sessions?.length ?? 0} {sessions?.length === 1 ? 'Spiel' : 'Spiele'} exportieren
+          </Button>
+        </CardContent>
+      </Card>
 
-      <section className="grid gap-3 rounded-2xl bg-surface p-4">
-        <h2 className="text-lg font-semibold">Backup importieren</h2>
-        <label className="grid gap-2">
-          <span className="text-muted">Backup-Datei wählen</span>
-          <input
-            type="file"
-            accept="application/json,.json"
-            aria-label="Backup-Datei"
-            className="min-h-12 w-full rounded-xl border border-control p-1 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:font-semibold file:text-on-primary"
-            onChange={(event) => void readFile(event)}
+      <Card>
+        <CardHeader>
+          <h2 className="text-lg font-semibold">Backup importieren</h2>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          <label className="grid gap-2">
+            <span className="text-muted-foreground">Backup-Datei wählen</span>
+            <Input
+              type="file"
+              accept="application/json,.json"
+              aria-label="Backup-Datei"
+              onChange={(event) => void readFile(event)}
+            />
+          </label>
+          <Problems
+            items={[fileError && `${fileError} Es wurde nichts geändert.`, error].filter((item) => item !== null)}
           />
-        </label>
-        <Problems items={[fileError && `${fileError} Es wurde nichts geändert.`, error].filter((item) => item !== null)} />
-        {message && (
-          <p role="status" className="font-medium">
-            {message}
-          </p>
-        )}
-        {backup && sessions && <ImportPreview backup={backup} existing={sessions} onImport={(mode) => void runImport(mode)} />}
-      </section>
+          {message && (
+            <p role="status" className="font-medium">
+              {message}
+            </p>
+          )}
+          {backup && sessions && (
+            <ImportPreview backup={backup} existing={sessions} onImport={(mode) => void runImport(mode)} />
+          )}
+        </CardContent>
+      </Card>
     </Page>
   )
 }
@@ -87,18 +107,22 @@ export function SettingsPage() {
 function EditionSetting({ game, edition }: { game: RegisteredGame; edition: EditionQuestion }) {
   const [value, setValue] = useState(() => getEdition(game) ?? null)
   return (
-    <section className="grid gap-3 rounded-2xl bg-surface p-4">
-      <h2 className="text-lg font-semibold">{game.name}</h2>
-      <Choice
-        legend={edition.question}
-        options={edition.options}
-        value={value}
-        onChange={(next) => {
-          setEdition(game, next)
-          setValue(next)
-        }}
-      />
-    </section>
+    <Card>
+      <CardHeader>
+        <h2 className="text-lg font-semibold">{game.name}</h2>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <Choice
+          legend={edition.question}
+          options={edition.options}
+          value={value}
+          onChange={(next) => {
+            setEdition(game, next)
+            setValue(next)
+          }}
+        />
+      </CardContent>
+    </Card>
   )
 }
 
@@ -120,7 +144,7 @@ function ImportPreview({ backup, existing, onImport }: ImportPreviewProps) {
   }
 
   return (
-    <section aria-label="Importvorschau" className="grid gap-3 border-t border-line pt-3">
+    <section aria-label="Importvorschau" className="grid gap-3 border-t border-border pt-3">
       <h3 className="font-semibold">Backup vom {formatDate(backup.exportedAt)}</h3>
       <p>{[...byGame].map(([name, count]) => `${count} × ${name}`).join(', ') || 'Keine Spiele'}</p>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 tabular-nums">
@@ -150,7 +174,7 @@ function ImportPreview({ backup, existing, onImport }: ImportPreviewProps) {
       )}
       <Button onClick={() => onImport(conflictMode)}>Zusammenführen</Button>
       <ConfirmDialog
-        trigger={<Button variant="danger">Alles ersetzen</Button>}
+        trigger={<Button variant="destructive">Alles ersetzen</Button>}
         title="Alle Spiele ersetzen?"
         description={`${existing.length} gespeicherte Spiele werden gelöscht und durch ${backup.sessions.length} aus dem Backup ersetzt. Das lässt sich nicht rückgängig machen.`}
         confirmLabel="Löschen und ersetzen"

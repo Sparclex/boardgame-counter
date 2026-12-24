@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { ActionBar } from '../../components/ui/action-bar'
+import { ActionBar } from '../../components/action-bar'
 import { Button } from '../../components/ui/button'
-import { Problems } from '../../components/ui/problems'
+import { Card, CardContent, CardHeader } from '../../components/ui/card'
+import { Field, FieldLabel } from '../../components/ui/field'
+import { Input } from '../../components/ui/input'
+import { Problems } from '../../components/problems'
 import { NameField, createPlayers, validateNames } from '../../components/player-names'
 import type { SetupProps } from '../../core/game'
 import { DEFAULT_TARGET, createInitialConfig, tichuConfigSchema, type TichuConfig } from './rules'
@@ -30,11 +33,11 @@ export function Setup({ onCreate }: SetupProps<TichuConfig>) {
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
       {TEAMS.map((team, teamIndex) => (
-        <fieldset key={team.label} className="rounded-2xl bg-surface p-4">
-          <legend className={`float-left mb-3 text-lg font-bold ${teamIndex === 0 ? 'text-team-a' : 'text-team-b'}`}>
-            {team.label}
-          </legend>
-          <div className="clear-both flex gap-3">
+        <Card key={team.label} role="group" aria-label={team.label}>
+          <CardHeader>
+            <h2 className={`text-lg font-bold ${teamIndex === 0 ? 'text-team-a' : 'text-team-b'}`}>{team.label}</h2>
+          </CardHeader>
+          <CardContent className="flex gap-3">
             {team.seats.map((seat) => (
               <NameField
                 key={seat}
@@ -43,18 +46,19 @@ export function Setup({ onCreate }: SetupProps<TichuConfig>) {
                 onChange={(name) => setNames(names.with(seat, name))}
               />
             ))}
-          </div>
-        </fieldset>
+          </CardContent>
+        </Card>
       ))}
-      <label className="block">
-        <span className="mb-1 block font-semibold">Zielwert</span>
-        <input
-          className="min-h-12 w-40 rounded-xl border border-control bg-surface px-3 text-lg tabular-nums"
+      <Field>
+        <FieldLabel htmlFor="target-score">Zielwert</FieldLabel>
+        <Input
+          id="target-score"
+          className="max-w-40 tabular-nums"
           inputMode="numeric"
           value={target}
           onChange={(event) => setTarget(event.target.value.trim())}
         />
-      </label>
+      </Field>
       <ActionBar>
         <Problems items={problems} />
         <Button type="submit">Spiel starten</Button>

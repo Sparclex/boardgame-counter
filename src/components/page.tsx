@@ -1,5 +1,7 @@
+import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { buttonVariants } from './ui/button'
 
 interface PageProps {
   title: string
@@ -17,13 +19,18 @@ export function Page({ title, subtitle, back, action, children }: PageProps) {
       <title>{`${title} · Punktezähler`}</title>
       <header className="mb-4 flex items-center gap-2">
         {back && (
-          <Link to={back} replace aria-label="Zurück" className="-ml-3 grid size-12 shrink-0 place-items-center text-2xl">
-            ←
+          <Link
+            to={back}
+            replace
+            aria-label="Zurück"
+            className={buttonVariants({ variant: 'ghost', size: 'icon', className: '-ml-3' })}
+          >
+            <ArrowLeft className="size-6" />
           </Link>
         )}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-bold">{title}</h1>
-          {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
+          {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
         </div>
         {action}
       </header>

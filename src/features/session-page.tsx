@@ -2,10 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams } from 'react-router'
 import { formatPoints } from '../components/format'
 import { Page } from '../components/page'
-import { ActionBar } from '../components/ui/action-bar'
+import { ActionBar } from '../components/action-bar'
+import { Alert, AlertTitle } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
-import { ConfirmDialog } from '../components/ui/confirm-dialog'
-import { Problems } from '../components/ui/problems'
+import { Card, CardContent, CardHeader } from '../components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../components/ui/collapsible'
+import { ConfirmDialog } from '../components/confirm-dialog'
+import { Problems } from '../components/problems'
 import { openSession, type OpenedSession } from '../core/open-session'
 import type { Session } from '../core/session'
 import {
@@ -25,26 +28,21 @@ import { useAction } from './use-action'
 
 export function SessionPage() {
   const { sessionId = '' } = useParams()
-  const loaded = useLiveQuery(
-    async () => {
-      const session = await getSession(sessionId)
-      return {
-        session,
-        lastChange: await getLastChange(sessionId),
-        draft: session && (await getDraft(sessionId, session.rounds.length)),
-      }
-    },
-    [sessionId],
-  )
+  const loaded = useLiveQuery(async () => {
+    const session = await getSession(sessionId)
+    return {
+      session,
+      lastChange: await getLastChange(sessionId),
+      draft: session && (await getDraft(sessionId, session.rounds.length)),
+    }
+  }, [sessionId])
   if (!loaded) return null
   if (!loaded.session) return <NotFound />
   const opened = openSession(loaded.session, registry)
   if (opened.kind === 'ok') {
     return <PlayableSession opened={opened} lastChange={loaded.lastChange?.label} draft={loaded.draft} />
   }
-  return (
-    <ArchivedSession session={loaded.session} problems={opened.kind === 'invalid' ? opened.problems : undefined} />
-  )
+  return <ArchivedSession session={loaded.session} problems={opened.kind === 'invalid' ? opened.problems : undefined} />
 }
 
 interface PlayableSessionProps {
@@ -69,7 +67,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
   }
 
   const undoButton = lastChange && (
-    <Button variant="secondary" onClick={() => void run(() => undoLastChange(session.id))}>
+    <Button variant="outline" onClick={() => void run(() => undoLastChange(session.id))}>
       <span>
         Rückgängig: <span className="font-normal">{lastChange}</span>
       </span>
@@ -96,15 +94,17 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
     <Page title={game.name} back="/">
       {finished && <Result opened={opened} />}
       {!finished && gameStatus.state === 'active' && gameStatus.notice && (
-        <p role="status" className="rounded-2xl border border-control bg-surface p-4 font-medium">
-          {gameStatus.notice}
-        </p>
+        <Alert role="status">
+          <AlertTitle>{gameStatus.notice}</AlertTitle>
+        </Alert>
       )}
       {roundsAfterEnd > 0 && (
-        <p role="status" className="rounded-2xl border border-control bg-surface p-4 font-medium">
-          Das Spiel war schon nach Runde {session.rounds.length - roundsAfterEnd} entschieden. Lösche spätere Runden, falls
-          sie nicht zählen sollen.
-        </p>
+        <Alert role="status">
+          <AlertTitle>
+            Das Spiel war schon nach Runde {session.rounds.length - roundsAfterEnd} entschieden. Lösche spätere Runden,
+            falls sie nicht zählen sollen.
+          </AlertTitle>
+        </Alert>
       )}
 
       <game.Scoreboard
@@ -120,7 +120,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
         {showsEntry && undoButton}
         {session.rounds.length > 0 && (
           <ConfirmDialog
-            trigger={<Button variant="secondary">Letzte Runde löschen</Button>}
+            trigger={<Button variant="outline">Letzte Runde löschen</Button>}
             title={`Runde ${session.rounds.length} löschen?`}
             description="Du kannst das rückgängig machen."
             confirmLabel="Runde löschen"
@@ -129,7 +129,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
         )}
         {!finished && (
           <ConfirmDialog
-            trigger={<Button variant="secondary">Spiel beenden</Button>}
+            trigger={<Button variant="outline">Spiel beenden</Button>}
             title="Spiel jetzt beenden?"
             description="Du kannst es später fortsetzen."
             confirmLabel="Beenden"
@@ -155,19 +155,23 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
 
 function Result({ opened }: { opened: OpenedSession }) {
   return (
-    <section aria-label="Ergebnis" className="rounded-2xl border-2 border-primary bg-surface p-4">
-      <h2 className="text-xl font-bold">{resultText(opened)}</h2>
-      <ol className="mt-2">
-        {opened.standings.map((standing) => (
-          <li key={standing.id} className="flex justify-between gap-3 tabular-nums">
-            <span className="truncate">
-              {standing.rank}. {standing.label}
-            </span>
-            <span className="font-bold">{formatPoints(standing.points)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <Card role="region" aria-label="Ergebnis" className="shrink-0 gap-2 ring-2 ring-primary">
+      <CardHeader>
+        <h2 className="text-xl font-bold">{resultText(opened)}</h2>
+      </CardHeader>
+      <CardContent>
+        <ol>
+          {opened.standings.map((standing) => (
+            <li key={standing.id} className="flex justify-between gap-3 tabular-nums">
+              <span className="truncate">
+                {standing.rank}. {standing.label}
+              </span>
+              <span className="font-bold">{formatPoints(standing.points)}</span>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -176,23 +180,23 @@ function ArchivedSession({ session, problems }: { session: Session; problems?: s
   return (
     <Page title={session.gameId} subtitle={`Regelwerk ${session.rulesVersion}`} back="/">
       <p className="font-medium">
-        {problems
-          ? 'Die Daten dieses Spiels sind ungültig.'
-          : 'Diese App-Version kennt das Regelwerk nicht.'}
+        {problems ? 'Die Daten dieses Spiels sind ungültig.' : 'Diese App-Version kennt das Regelwerk nicht.'}
       </p>
       <Problems items={[...(problems ?? []), ...(error ? [error] : [])]} />
       <p>
         {session.players.map((player) => player.name).join(', ')}
-        <span className="block text-muted">
+        <span className="block text-muted-foreground">
           Runden: {session.rounds.length}, zuletzt geändert {formatDate(session.updatedAt)}
         </span>
       </p>
-      <details>
-        <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Rohdaten anzeigen</summary>
-        <pre tabIndex={0} className="overflow-x-auto rounded-xl bg-surface p-3 text-xs">
-          {JSON.stringify({ config: session.config, rounds: session.rounds }, null, 2)}
-        </pre>
-      </details>
+      <Collapsible className="grid grid-cols-1 gap-2">
+        <CollapsibleTrigger render={<Button variant="outline" />}>Rohdaten anzeigen</CollapsibleTrigger>
+        <CollapsibleContent>
+          <pre tabIndex={0} className="overflow-x-auto rounded-xl bg-card p-3 text-xs">
+            {JSON.stringify({ config: session.config, rounds: session.rounds }, null, 2)}
+          </pre>
+        </CollapsibleContent>
+      </Collapsible>
       <DeleteSession session={session} run={run} />
     </Page>
   )
@@ -206,7 +210,7 @@ function DeleteSession({ session, run }: { session: Session; run: ReturnType<typ
   }
   return (
     <ConfirmDialog
-      trigger={<Button variant="danger">Spiel löschen</Button>}
+      trigger={<Button variant="destructive">Spiel löschen</Button>}
       title="Spiel löschen?"
       description="Das lässt sich nicht rückgängig machen."
       confirmLabel="Endgültig löschen"

@@ -1,10 +1,14 @@
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { formatDelta } from '../../components/format'
-import { ActionBar } from '../../components/ui/action-bar'
+import { ActionBar } from '../../components/action-bar'
 import { Button } from '../../components/ui/button'
-import { Problems } from '../../components/ui/problems'
-import { Stepper } from '../../components/ui/stepper'
+import { Card, CardContent } from '../../components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../components/ui/collapsible'
+import { Toggle } from '../../components/ui/toggle'
+import { Problems } from '../../components/problems'
+import { Stepper } from '../../components/stepper'
 import type { RoundEntryProps } from '../../core/game'
 import {
   NO_BONUSES,
@@ -103,36 +107,42 @@ export function RoundEntry(props: Props) {
     return (
       <div className="flex flex-1 flex-col gap-4">
         {isExtraRound && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4">
-            <span className="font-semibold">Karten je Spieler</span>
-            <Stepper
-              label="Karten je Spieler"
-              value={cardsDealt}
-              min={1}
-              max={maxCards(players.length)}
-              onChange={(value) => setDraft({ ...draft, cardsDealt: value })}
-            />
-          </div>
+          <Card>
+            <CardContent className="flex items-center justify-between gap-3">
+              <span className="font-semibold">Karten je Spieler</span>
+              <Stepper
+                label="Karten je Spieler"
+                value={cardsDealt}
+                min={1}
+                max={maxCards(players.length)}
+                onChange={(value) => setDraft({ ...draft, cardsDealt: value })}
+              />
+            </CardContent>
+          </Card>
         )}
         <h2 className="text-lg font-semibold">
           Ansagen{cardsDealt !== null && ` · ${cardsDealt} ${cardsDealt === 1 ? 'Karte' : 'Karten'}`}
         </h2>
         <ul className="grid grid-cols-1 gap-2">
           {players.map((player) => (
-            <li key={player.id} className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3">
-              <span className="truncate text-lg font-semibold">{player.name}</span>
-              <Stepper
-                label={`Ansage ${player.name}`}
-                value={entryOf(player.id).bid}
-                max={cardsDealt ?? maxCards(players.length)}
-                onChange={(bid) => updateEntry(player.id, { bid })}
-              />
+            <li key={player.id}>
+              <Card size="sm">
+                <CardContent className="flex items-center justify-between gap-3">
+                  <span className="truncate text-lg font-semibold">{player.name}</span>
+                  <Stepper
+                    label={`Ansage ${player.name}`}
+                    value={entryOf(player.id).bid}
+                    max={cardsDealt ?? maxCards(players.length)}
+                    onChange={(bid) => updateEntry(player.id, { bid })}
+                  />
+                </CardContent>
+              </Card>
             </li>
           ))}
         </ul>
         <ActionBar>
           <Problems items={problems} />
-          <p className="text-center text-muted">Angesagt: {bids}</p>
+          <p className="text-center text-muted-foreground">Angesagt: {bids}</p>
           <Button onClick={confirmBids}>Weiter zu den Stichen</Button>
         </ActionBar>
       </div>
@@ -143,7 +153,7 @@ export function RoundEntry(props: Props) {
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Gewonnene Stiche</h2>
-        <Button variant="secondary" onClick={() => showPhase('bids')}>
+        <Button variant="outline" onClick={() => showPhase('bids')}>
           Ansagen ändern
         </Button>
       </div>
@@ -153,55 +163,71 @@ export function RoundEntry(props: Props) {
           const result = toResult(entry)
           const bid = entry.bid ?? 0
           return (
-            <li key={player.id} className="rounded-2xl bg-surface p-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate text-lg font-semibold">{player.name}</span>
-                <span className="text-xl font-bold tabular-nums" data-testid={`preview-${player.name}`}>
-                  {result && cardsDealt !== null ? formatDelta(scoreResult(result, cardsDealt, config)) : '–'}
-                </span>
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  aria-pressed={entry.tricksWon === bid}
-                  className="min-h-12 rounded-xl border border-control px-4 font-medium aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
-                  onClick={() => updateEntry(player.id, { tricksWon: bid })}
-                >
-                  <span className="sr-only">{player.name}: </span>
-                  Ansage {bid} erfüllt
-                </button>
-                <Stepper
-                  label={`Stiche ${player.name}`}
-                  value={entry.tricksWon}
-                  max={cardsDealt ?? maxCards(players.length)}
-                  onChange={(tricksWon) => updateEntry(player.id, { tricksWon })}
-                />
-              </div>
-              {result && bid > 0 && isBidMet(result) && (
-                <details className="mt-2">
-                  <summary className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line px-4 font-medium">
-                    <span>Bonus {player.name}</span>
-                    <span className="tabular-nums">{formatDelta(bonusPoints(result, config))} ▾</span>
-                  </summary>
-                  <ul className="mt-2 grid grid-cols-1 gap-2">
-                    {bonusesFor(config).map((bonus) => (
-                      <li key={bonus.id} className="flex items-center justify-between gap-3">
-                        <span className="text-sm">
-                          {bonus.label} <span className="text-muted">+{bonus.points}</span>
+            <li key={player.id}>
+              <Card size="sm">
+                <CardContent>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-lg font-semibold">{player.name}</span>
+                    <span className="text-xl font-bold tabular-nums" data-testid={`preview-${player.name}`}>
+                      {result && cardsDealt !== null ? formatDelta(scoreResult(result, cardsDealt, config)) : '–'}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <Toggle
+                      variant="outline"
+                      className="min-h-12 min-w-0 shrink px-4 whitespace-normal"
+                      pressed={entry.tricksWon === bid}
+                      onPressedChange={() => updateEntry(player.id, { tricksWon: bid })}
+                    >
+                      <span className="sr-only">{player.name}: </span>
+                      Ansage {bid} erfüllt
+                    </Toggle>
+                    <Stepper
+                      label={`Stiche ${player.name}`}
+                      value={entry.tricksWon}
+                      max={cardsDealt ?? maxCards(players.length)}
+                      onChange={(tricksWon) => updateEntry(player.id, { tricksWon })}
+                    />
+                  </div>
+                  {result && bid > 0 && isBidMet(result) && (
+                    <Collapsible className="mt-2">
+                      <CollapsibleTrigger
+                        render={
+                          <Button
+                            variant="outline"
+                            className="group w-full justify-between px-4 text-left font-medium"
+                          />
+                        }
+                      >
+                        <span>Bonus {player.name}</span>
+                        <span className="flex items-center gap-1 tabular-nums">
+                          {formatDelta(bonusPoints(result, config))}
+                          <ChevronDown className="group-aria-expanded:rotate-180" />
                         </span>
-                        <Stepper
-                          label={`${bonus.label}, ${player.name}`}
-                          value={entry.bonuses[bonus.id]}
-                          max={bonus.max}
-                          onChange={(value) =>
-                            updateEntry(player.id, { bonuses: { ...entry.bonuses, [bonus.id]: value } })
-                          }
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <ul className="mt-2 grid grid-cols-1 gap-2">
+                          {bonusesFor(config).map((bonus) => (
+                            <li key={bonus.id} className="flex items-center justify-between gap-3">
+                              <span className="text-sm">
+                                {bonus.label} <span className="text-muted-foreground">+{bonus.points}</span>
+                              </span>
+                              <Stepper
+                                label={`${bonus.label}, ${player.name}`}
+                                value={entry.bonuses[bonus.id]}
+                                max={bonus.max}
+                                onChange={(value) =>
+                                  updateEntry(player.id, { bonuses: { ...entry.bonuses, [bonus.id]: value } })
+                                }
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )}
+                </CardContent>
+              </Card>
             </li>
           )
         })}
@@ -210,7 +236,9 @@ export function RoundEntry(props: Props) {
         <Problems items={problems} />
         <p className="text-center font-medium" aria-live="polite">
           {tricks} von {cardsDealt} Stichen verteilt
-          {hasGhost(config, players.length) && <span className="block text-sm text-muted">Der Rest geht an Graybeards Geist.</span>}
+          {hasGhost(config, players.length) && (
+            <span className="block text-sm text-muted-foreground">Der Rest geht an Graybeards Geist.</span>
+          )}
         </p>
         <Button onClick={save}>Runde speichern</Button>
       </ActionBar>

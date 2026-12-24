@@ -5,10 +5,17 @@ import { enterBids, enterTichu, enterTricks, expectTichuRound, openRound, saveRo
 
 /** Prüft einen Bildschirm auf Barrierefreiheit, Touch-Ziele und Breite und legt einen Screenshot ab. */
 async function checkScreen(page: Page, name: string) {
-  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    // Zählt Zeilen als zu klein, die beim Scrollen halb hinter der unteren Leiste liegen. Die Grösse prüfen wir unten.
+    .disableRules(['target-size'])
+    .analyze()
   expect.soft(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), name).toEqual([])
 
-  const tooSmall = await page.locator('button, a, summary, label, input:not([type=radio])').evaluateAll((elements) =>
+  // Reine Beschriftungen über einem Eingabefeld zählen nicht; das Feld selbst ist gross genug.
+  const targets =
+    'button, a, label:has([role=radio]), input:not([type=radio], [type=range], [aria-hidden=true]), [data-slot=slider]'
+  const tooSmall = await page.locator(targets).evaluateAll((elements) =>
     elements
       .filter((element) => element.checkVisibility())
       .map((element) => ({ box: element.getBoundingClientRect(), html: element.outerHTML.slice(0, 120) }))
@@ -34,7 +41,7 @@ for (const { title, colorScheme, viewport } of [
     test(title, async ({ page }) => {
       test.slow()
       await page.goto('/')
-      await expect(page.getByText('Noch keine Spiele')).toBeVisible()
+      await expect(page.getByRole('list', { name: 'Neues Spiel' })).toBeVisible()
       await checkScreen(page, 'start-leer')
       await page.goto('/neu')
       await checkScreen(page, 'spielauswahl')

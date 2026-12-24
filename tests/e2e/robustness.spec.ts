@@ -95,7 +95,7 @@ test('Ein Export mit 1000 grossen Spielen lässt sich wieder importieren', async
     results: Object.fromEntries(players.map(({ id }, i) => [id, { bid: 0, tricksWon: i === 0 ? cardsDealt : 0, bonuses }])),
   }))
   await page.goto('/')
-  await expect(page.getByText('Noch keine Spiele')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Neues Spiel' })).toBeVisible()
   await page.evaluate(
     (sessions) =>
       new Promise<void>((resolve, reject) => {

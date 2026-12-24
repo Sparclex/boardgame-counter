@@ -58,5 +58,5 @@ test('Tichu: ganzes Spiel mit Korrektur, Undo und Spielende', async ({ page }) =
   await expectTotals(page, { A: '1170', B: '130' })
   await page.getByRole('button', { name: 'Spiel löschen' }).click()
   await page.getByRole('button', { name: 'Endgültig löschen' }).click()
-  await expect(page.getByText('Noch keine Spiele')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Neues Spiel' })).toBeVisible()
 })
