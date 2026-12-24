@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Bereitet einen neuen Orb vor: Abhängigkeiten und die Browser für die E2E-Tests.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# npm ci löscht node_modules immer; ein passender Stand bleibt deshalb stehen.
+if ! npm ls >/dev/null 2>&1; then
+  time npm ci --no-audit --no-fund
+fi
+time npx playwright install chromium webkit
+# Systempakete nur nachladen, wenn WebKit nicht startet; install-deps ruft sonst jedes Mal apt-get update auf.
+if ! node -e "require('@playwright/test').webkit.launch().then((b) => b.close()).catch(() => process.exit(1))"; then
+  time sudo -n env "PATH=$PATH" npx playwright install-deps chromium webkit
+fi

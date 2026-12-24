@@ -13,7 +13,8 @@ export default defineConfig({
     { name: 'mobile-webkit', use: { ...devices['iPhone 15'] } },
   ],
   webServer: {
-    command: `npm run preview -- --port ${PORT} --strictPort`,
+    command: 'npm run serve',
+    env: { PORT: String(PORT) },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
   },

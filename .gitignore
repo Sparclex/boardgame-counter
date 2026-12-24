@@ -7,3 +7,5 @@ playwright-report/
 .env*
 .netlify/
 .DS_Store
+.amp/in/
+.amp/portals/

@@ -1,0 +1,15 @@
+services:
+  # Entwicklungsserver mit Live-Reload, ohne Service Worker.
+  dev:
+    command: npm run dev -- --host 0.0.0.0 --port "$PORT" --strictPort
+    health: /
+    portal:
+      title: Punktezähler (Entwicklung)
+  # Was ausgeliefert würde: Build mit Service Worker und den Headern aus netlify.toml.
+  release:
+    command: npm run build && npm run serve
+    health: /
+    review: false
+    portal:
+      title: Punktezähler (Release-Build)
+      description: Auf dem Telefon öffnen, um Installation und Flugmodus zu prüfen.
