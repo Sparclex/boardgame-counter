@@ -14,8 +14,9 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M10 Prüfwerkzeug: Netlify-Server, Simulator, Orb-Setup, Beispieldaten
 - [x] M11 Titelbilder der Spiele statt Icons
 - [x] M12 Tichu: laufende Runde immer auf der Punktetafel, frühere Runden antippen zum Korrigieren
+- [x] M13 Öffentliches GitHub-Repository und Veröffentlichung auf GitHub Pages
 
-**Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Push und Deployment brauchen eine Freigabe.
+**Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Die App liegt unter https://sparclex.github.io/boardgame-counter/. Weitere Pushes und Deployments brauchen eine Freigabe.
 
 ## Testnachweis
 
@@ -40,7 +41,7 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 
 ## Offene Punkte
 
-- Die Titelbilder (`src/games/*/cover.webp`) sind Ausschnitte der Schachtelbilder von [Fata Morgana](https://fatamorgana.ch/fatamorgana/tichu) und [Grandpa Beck's Games](https://www.grandpabecksgames.com/products/skull-king%C2%AE). Sie sind urheberrechtlich geschützt; vor einer Veröffentlichung braucht es die Erlaubnis der Verlage.
+- Die Titelbilder (`src/games/*/cover.webp`) sind Ausschnitte der Schachtelbilder von [Fata Morgana](https://fatamorgana.ch/fatamorgana/tichu) und [Grandpa Beck's Games](https://www.grandpabecksgames.com/products/skull-king%C2%AE). Sie sind urheberrechtlich geschützt; die Erlaubnis der Verlage ist noch zu klären.
 - Das Skull-King-Regelheft nennt keine Kartenzahl für Zusatzrunden; der Tisch gibt sie ein ([docs/RULES.md](docs/RULES.md)).
 - `npm audit` meldet 4 moderate Schwachstellen (`minimatch` über `workbox-build`). Sie betreffen nur den Build mit eigenen Dateimustern, nicht die ausgelieferte App. npm bietet als Behebung nur eine ältere Hauptversion von `vite-plugin-pwa` an.
 - Das JavaScript-Bündel misst rund 556 kB (174 kB gzip). Vite warnt ab 500 kB; nach dem ersten Laden kommt es aus dem Cache.
@@ -50,6 +51,6 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 | Datum | Arbeit | Kosten |
 | --- | --- | --- |
 | 24.12.2026 | M1 bis M8 | Amp-Guthaben vorher und nachher gleich. Das Modell lief über ein Abonnement; Tokenzahlen dazu liefert die Abfrage nicht. |
-| 24.12.2026 | M9 bis M12 | nicht messbar, siehe oben |
+| 24.12.2026 | M9 bis M13 | nicht messbar, siehe oben |
 
 Ein Kostenlimit war nicht vorgegeben.

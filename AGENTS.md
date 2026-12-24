@@ -31,4 +31,4 @@ npx playwright install --with-deps chromium webkit   # einmalig; im Orb erledigt
 - Unklare Regel: nicht raten, sondern in `docs/RULES.md` als offen festhalten.
 - Kein Backend, keine Secrets, keine Plugin-Plattform, keine Regelvarianten ohne Auftrag.
 - Oberfläche auf Deutsch, Schweizer Schreibweise (ss). Touch-Ziele mindestens 44 px.
-- `TASKS.md` nach jedem Schritt nachführen. Push und Deployment nur mit Freigabe.
+- `TASKS.md` nach jedem Schritt nachführen. Push und Deployment nur mit Freigabe; ein Push auf `main` im Remote `github` veröffentlicht die App.

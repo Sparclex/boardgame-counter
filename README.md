@@ -1,5 +1,7 @@
 # Punktezähler
 
+App: https://sparclex.github.io/boardgame-counter/
+
 Zählt Punkte für **Tichu** und **Skull King** (Grandpa Beck, klassische Wertung) auf dem Telefon, auch ohne Netz. Alle Spiele bleiben auf dem Gerät; Export und Import laufen über eine JSON-Datei.
 
 ## Entwickeln
@@ -17,6 +19,7 @@ npm run dev
 | `npm run lint` | ESLint, inklusive Modulgrenzen |
 | `npm run test` | Unit- und Datenbanktests |
 | `npm run build` | statischer Build nach `dist/` |
+| `npm run build:pages` | Build für GitHub Pages unter `/boardgame-counter/` |
 | `npm run test:e2e` | baut und testet in Chromium und WebKit |
 | `npm run verify` | alle Prüfungen nacheinander |
 | `npm run serve` | liefert `dist/` wie Netlify aus |
@@ -37,5 +40,5 @@ Vor dem ersten E2E-Lauf: `npx playwright install --with-deps chromium webkit`. D
 - [ ] Version in `package.json` erhöht
 - [ ] iPhone (Safari) und Android (Chrome) von Hand: installieren, Flugmodus, neu starten, eine Runde eintragen, Backup exportieren und importieren
 - [ ] Freigabe für das Deployment liegt vor
-- [ ] Netlify: Header und SPA-Rewrite aus `netlify.toml` aktiv, Direktaufruf von `/einstellungen` funktioniert
+- [ ] GitHub Pages: Push auf `main` im Remote `github` veröffentlicht die App (`.github/workflows/pages.yml`); Workflow grün, Direktaufruf von `/boardgame-counter/einstellungen` funktioniert
 - [ ] Update von der vorigen Version: Hinweis «Neue Version verfügbar» erscheint, Spiele bleiben erhalten

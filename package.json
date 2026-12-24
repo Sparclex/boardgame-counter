@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "vite build --base=/boardgame-counter/ && cp dist/index.html dist/404.html",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",

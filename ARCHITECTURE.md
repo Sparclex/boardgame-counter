@@ -55,6 +55,10 @@ Die Datei enthält `format`, `formatVersion`, `exportedAt` und alle Sessions sam
 - Ersetzen verlangt eine zweite Bestätigung.
 - Ein Fehler in der Datei bricht den ganzen Import ab.
 
+## Hosting
+
+GitHub Pages liefert die App unter `/boardgame-counter/` aus. Pfade im Code gehen deshalb von `import.meta.env.BASE_URL` aus. Pages kennt keine Rewrites: `404.html` ist eine Kopie von `index.html`, damit Direktaufrufe funktionieren. Eigene Header sind dort nicht möglich; die CSP aus `netlify.toml` gilt nur auf Netlify und in den E2E-Tests.
+
 ## Offline und Updates
 
 Workbox legt alle Dateien des Builds in den Precache; Navigationen fallen auf `index.html` zurück. Eine neue Version wartet, bis der Nutzer «Aktualisieren» wählt, und unterbricht so keine Eingabe.
