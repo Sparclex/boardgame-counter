@@ -1,0 +1,76 @@
+import { formatDelta, formatPoints } from '../../components/format'
+import type { ScoreboardProps } from '../../core/game'
+import { calculateTotals, getParties, scoreRound, type TichuConfig, type TichuRound } from './rules'
+
+const CALL_LABELS = { small: 'Tichu', grand: 'Grosses Tichu' }
+
+export function Scoreboard(props: ScoreboardProps<TichuConfig, TichuRound>) {
+  const { config, players, rounds, totals, onEditRound } = props
+  const context = { config, players }
+  const [teamA, teamB] = getParties(context)
+
+  function notes(round: TichuRound): string[] {
+    const calls = players.flatMap((player) => {
+      const call = round.calls[player.id]
+      if (!call || call === 'none') return []
+      return `${player.name}: ${CALL_LABELS[call]} ${player.id === round.firstOut ? 'erfüllt' : 'verloren'}`
+    })
+    return round.kind === 'double' ? ['Doppelsieg', ...calls] : calls
+  }
+
+  return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 gap-3">
+        {[teamA, teamB].map((team, index) => (
+          <section
+            key={team?.id}
+            aria-label={team?.label}
+            className={`min-w-0 rounded-2xl p-4 text-on-team ${index === 0 ? 'bg-team-a' : 'bg-team-b'}`}
+          >
+            <h2 className="line-clamp-2 min-h-12 font-semibold [overflow-wrap:anywhere]">{team?.label}</h2>
+            <p className="text-5xl font-bold tracking-tight tabular-nums" data-testid={`total-${team?.id}`}>
+              {formatPoints(totals[team?.id ?? ''] ?? 0)}
+            </p>
+          </section>
+        ))}
+      </div>
+      <p className="text-center text-muted">Ziel: {config.targetScore} Punkte</p>
+
+      {rounds.length > 0 && (
+        <ol className="grid grid-cols-1 gap-2">
+          {rounds.map((round, index) => {
+            const scores = scoreRound(round, index, context)
+            const running = calculateTotals(rounds.slice(0, index + 1), context)
+            return (
+              <li key={index}>
+                <button
+                  type="button"
+                  className="w-full rounded-xl bg-surface px-4 py-2 text-left active:bg-line"
+                  onClick={() => onEditRound(index)}
+                >
+                  <span className="sr-only">Runde {index + 1} korrigieren: </span>
+                  <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 tabular-nums">
+                    <span>
+                      <span className="text-xl font-bold">{formatPoints(running.A ?? 0)}</span>{' '}
+                      <span className="text-muted">{formatDelta(scores.A)}</span>
+                    </span>
+                    <span aria-hidden className="text-sm text-muted">
+                      Runde {index + 1} ✎
+                    </span>
+                    <span className="text-right">
+                      <span className="text-muted">{formatDelta(scores.B)}</span>{' '}
+                      <span className="text-xl font-bold">{formatPoints(running.B ?? 0)}</span>
+                    </span>
+                  </span>
+                  {notes(round).length > 0 && (
+                    <span className="mt-1 block text-center text-sm text-muted">{notes(round).join(' · ')}</span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </div>
+  )
+}

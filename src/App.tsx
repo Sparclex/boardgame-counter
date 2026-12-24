@@ -1,0 +1,39 @@
+import { useEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { BackupPage } from './features/backup-page'
+import { ErrorBoundary } from './features/error-boundary'
+import { HomePage } from './features/home-page'
+import { NotFound } from './features/not-found'
+import { RoundPage } from './features/round-page'
+import { SessionPage } from './features/session-page'
+import { SetupPage } from './features/setup-page'
+import { UpdatePrompt } from './features/update-prompt'
+
+/** Neue Seiten beginnen oben; der Browser behält sonst die alte Scrollposition. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    // Ohne Rückgabe: In neuen Browsern liefert scrollTo ein Promise, das React als Cleanup aufriefe.
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
+export function App() {
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ScrollToTop />
+        <UpdatePrompt />
+        <Routes>
+          <Route index element={<HomePage />} />
+          <Route path="neu/:gameId" element={<SetupPage />} />
+          <Route path="spiel/:sessionId" element={<SessionPage />} />
+          <Route path="spiel/:sessionId/runde/:roundNumber" element={<RoundPage />} />
+          <Route path="backup" element={<BackupPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
+  )
+}

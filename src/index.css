@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --bg: #eef2ee;
+  --surface: #ffffff;
+  --ink: #14211b;
+  --muted: #4f5d55;
+  --line: #d3dcd5;
+  --control: #7b8a81;
+  --primary: #14523c;
+  --on-primary: #ffffff;
+  --team-a: #14523c;
+  --team-b: #963a12;
+  --on-team: #ffffff;
+  --danger: #a81f1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101714;
+    --surface: #1b2520;
+    --ink: #edf3ef;
+    --muted: #a7b5ad;
+    --line: #33413a;
+    --control: #74857b;
+    --primary: #86d9b3;
+    --on-primary: #0c2017;
+    --team-a: #86d9b3;
+    --team-b: #f5a988;
+    --on-team: #101714;
+    --danger: #ff9d94;
+  }
+}
+
+@theme inline {
+  /* Ohne Emoji-Schriften: Sie enthalten eigene Ziffern und würden sonst Punkte verfälscht darstellen. */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-team-a: var(--team-a);
+  --color-team-b: var(--team-b);
+  --color-on-team: var(--on-team);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-ink;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Verhindert den Doppeltipp-Zoom beim schnellen Zählen. */
+  button,
+  a,
+  label {
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
