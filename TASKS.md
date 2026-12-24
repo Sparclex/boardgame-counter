@@ -20,33 +20,34 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M16 Startseite ohne Spiele zeigt direkt die Spielauswahl
 - [x] M17 UI-Bausteine auf shadcn/ui mit Base UI umgestellt, Spielauswahl nur mit Bildern
 - [x] M18 Umstellung auf Vite+: Build, Tests, Lint und Format aus einem Paket
+- [x] M19 Wizard, wahlweise mit den Sonderkarten der Jubiläumseditionen; Ansagen, Spielstart und Tafel teilen sich Skull King und Wizard
 
 **Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Die App liegt unter https://sparclex.github.io/boardgame-counter/. Weitere Pushes und Deployments brauchen eine Freigabe.
 
 ## Testnachweis
 
-24.12.2026, Node 26.15, `npm run verify` mit dem Stand von M18. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
+24.12.2026, Node 26.15, `npm run verify` mit dem Stand von M19. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
 
 | Prüfung | Ergebnis |
 | --- | --- |
 | Format, Lint, Typen, Build | ohne Fehler |
-| Unit-Tests | 103 von 103 bestanden |
-| E2E gegen den Release-Build mit Netlify-Headern | 46 von 46 bestanden (Chromium und WebKit) |
-| Gegenprobe durch `tests/simulator.ts` | 3600 Skull-King-Partien (Karten bis 14 zu 2 bis 8, Karten bis 13 zu 2 bis 6) und 20 000 Tichu-Runden ohne Abweichung; zusätzlich 5 Partien über die Oberfläche |
-| Absichtlich eingebaute Fehler | 14 von den Unit-Tests, 13 von den E2E-Tests erkannt |
+| Unit-Tests | 130 von 130 bestanden |
+| E2E gegen den Release-Build mit Netlify-Headern | 52 von 52 bestanden (Chromium und WebKit) |
+| Gegenprobe durch `tests/simulator.ts` | 3600 Skull-King-Partien (Karten bis 14 zu 2 bis 8, Karten bis 13 zu 2 bis 6), 2400 Wizard-Partien (zu 3 bis 6, mit und ohne Sonderkarten) und 20 000 Tichu-Runden ohne Abweichung; zusätzlich 6 Partien über die Oberfläche |
+| Absichtlich eingebaute Fehler | 21 von den Unit-Tests (davon 7 für Wizard), 13 von den E2E-Tests erkannt |
 
 Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte sind nicht geprüft.
 
 ## Offene Punkte
 
-- Die Titelbilder (`src/games/*/cover.webp`) stammen aus einem [Produktbild von Abacusspiele](https://abacusspiele.de/produkt/tichu) (Drachenkarte) und dem [Schachtelbild von Schmidt Spiele](https://boardgamebliss.com/products/skull-king). Die Motive sind urheberrechtlich geschützt; die Erlaubnis der Verlage ist noch zu klären.
+- Die Titelbilder (`src/games/*/cover.webp`) stammen aus einem [Produktbild von Abacusspiele](https://abacusspiele.de/produkt/tichu) (Drachenkarte), dem [Schachtelbild von Schmidt Spiele](https://boardgamebliss.com/products/skull-king) und dem [Schachtelbild von Amigo](https://www.amigo-spiele.de/spiel/wizard). Die Motive sind urheberrechtlich geschützt; die Erlaubnis der Verlage ist noch zu klären.
 - Das Skull-King-Regelheft nennt keine Kartenzahl für Zusatzrunden; der Tisch gibt sie ein ([docs/RULES.md](docs/RULES.md)).
 - `npm audit` meldet 4 moderate Schwachstellen (`minimatch` über `workbox-build`). Sie betreffen den Build, nicht die ausgelieferte App.
-- Das JavaScript-Bündel misst rund 650 kB (210 kB gzip). Vite warnt ab 500 kB.
+- Das JavaScript-Bündel misst rund 660 kB (212 kB gzip). Vite warnt ab 500 kB.
 
 ## Kostenprotokoll
 
 | Datum | Arbeit | Kosten |
 | --- | --- | --- |
 | 24.12.2026 | M1 bis M8 | über ein Abonnement, Tokenzahlen nicht abrufbar |
-| 24.12.2026 | M9 bis M18 | über ein Abonnement, Tokenzahlen nicht abrufbar |
+| 24.12.2026 | M9 bis M19 | über ein Abonnement, Tokenzahlen nicht abrufbar |

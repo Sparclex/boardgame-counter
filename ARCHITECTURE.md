@@ -5,7 +5,7 @@ Statische React-App ohne Backend. Der Core verwaltet die Spiele. Die Spielmodule
 ```
 src/
   core/        Session-Modell, GameDefinition, Auswertung, Migrationen, Backup-Logik (ohne React/Dexie-Zugriff)
-  games/       registry.ts, tichu/, skull-king/ (rules.ts, Setup, RoundEntry, Scoreboard, Tests)
+  games/       registry.ts, tichu/, skull-king/, wizard/ (rules.ts, Setup, RoundEntry, Scoreboard, Tests)
   data/        Dexie-Datenbank und atomare Schreibvorgänge
   features/    Startseite mit Verlauf, Spielauswahl, Spielansicht, Rundeneingabe, Einstellungen mit Backup
   components/  gemeinsame UI-Bausteine; ui/ enthält die Komponenten von shadcn/ui auf Base UI
@@ -31,9 +31,11 @@ Die App berechnet Punkte immer aus den Runden und speichert sie nie.
 
 `GameDefinition<Config, Round>` in `src/core/game.ts` beschreibt ein Spiel. `src/games/registry.ts` listet alle Spiele auf.
 
-`inlineEntry` legt fest, wo die laufende Runde eingetragen wird: bei Tichu direkt auf der Punktetafel, bei Skull King auf einer eigenen Seite. Die Tafel erhält die Maske als `currentRound`. Korrekturen früherer Runden laufen bei beiden Spielen über `/spiel/:id/runde/:n`.
+`inlineEntry` legt fest, wo die laufende Runde eingetragen wird: bei Tichu direkt auf der Punktetafel, bei Skull King und Wizard auf einer eigenen Seite. Die Tafel erhält die Maske als `currentRound`. Korrekturen früherer Runden laufen bei allen Spielen über `/spiel/:id/runde/:n`.
 
 `edition` ist eine Frage, die `/neu/:gameId` vor dem ersten Spiel stellt. `src/data/editions.ts` merkt sich die Antwort im `localStorage`, die Einstellungen zeigen sie an. Das Spiel übernimmt sie beim Start in die `config`; laufende Spiele ändern sich darum nie. Die Antwort ist nicht Teil des Backups.
+
+Skull King und Wizard teilen sich die Bausteine für Spielstart, Ansagen und Punktetafel (`player-list-form`, `bid-tricks` und `bid-table` in `src/components/`). Sie kennen keine Regel; Punkte und Grenzen kommen vom Spiel.
 
 Ein neues Spiel braucht einen Ordner unter `src/games/`, eine `GameDefinition` und einen Eintrag in der Registry.
 

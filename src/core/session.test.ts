@@ -7,8 +7,8 @@ import { SCHEMA_VERSION } from './session'
 import { skullKingSession, tichuSession } from './test-sessions'
 
 describe('Registry', () => {
-  it('bietet genau Tichu und Skull King an', () => {
-    expect(registry.catalog.map((game) => game.id)).toEqual(['tichu', 'skull-king'])
+  it('bietet genau Tichu, Skull King und Wizard an', () => {
+    expect(registry.catalog.map((game) => game.id)).toEqual(['tichu', 'skull-king', 'wizard'])
   })
 
   it('behält alte Regelversionen und bietet nur die neueste an', () => {

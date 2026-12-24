@@ -2,7 +2,7 @@
 
 App: https://sparclex.github.io/boardgame-counter/
 
-Zählt Punkte für **Tichu** und **Skull King** (Karten bis 13 oder bis 14) auf dem Telefon, auch ohne Netz. Die Spiele liegen auf dem Gerät und lassen sich als JSON-Datei exportieren und importieren.
+Zählt Punkte für **Tichu**, **Skull King** (Karten bis 13 oder bis 14) und **Wizard** (auch mit Sonderkarten) auf dem Telefon, auch ohne Netz. Die Spiele liegen auf dem Gerät und lassen sich als JSON-Datei exportieren und importieren.
 
 ## Entwickeln
 

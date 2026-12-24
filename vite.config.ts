@@ -198,7 +198,7 @@ export default defineConfig({
       manifest: {
         name: 'Punktezähler für Brettspiele',
         short_name: 'Punktezähler',
-        description: 'Offline-Punktezähler für Tichu und Skull King',
+        description: 'Offline-Punktezähler für Tichu, Skull King und Wizard',
         lang: 'de-CH',
         display: 'standalone',
         background_color: '#eef2ee',

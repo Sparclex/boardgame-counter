@@ -1,4 +1,4 @@
-import { createRandom, playSkullKingRound, playTichuRound } from '../simulator'
+import { createRandom, playSkullKingRound, playTichuRound, playWizardRound } from '../simulator'
 import { expect, test } from './fixtures'
 import {
   enterBids,
@@ -75,6 +75,35 @@ for (const [highestCard, count, seed] of [
     await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText(`Sieg: ${winner}`)
   })
 }
+
+// Diese Partie enthält Bombe und Wolke.
+test('Wizard mit Sonderkarten zu 6: simulierte Partie über die Oberfläche', async ({ page }) => {
+  test.setTimeout(180_000)
+  const random = createRandom(1)
+  const names = ['Eva', 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan']
+  const totals = names.map(() => 0)
+  let bombs = 0
+  let clouds = 0
+  await startGame(page, 'Wizard', names, 'Mit')
+  for (let round = 1; round <= 10; round++) {
+    const { bombed, results } = playWizardRound(random, 6, round, true)
+    await openRound(page, round)
+    await enterBids(page, Object.fromEntries(results.map(({ bid }, i) => [names[i], bid])))
+    await enterTricks(page, Object.fromEntries(results.map(({ tricks }, i) => [names[i], tricks])))
+    if (bombed > 0) await setStepper(page, 'Stiche mit Bombe', bombed)
+    for (const [i, { bid, cloud, points }] of results.entries()) {
+      if (cloud !== 0) await setStepper(page, `Ansage mit Wolke ${names[i]}`, bid + cloud)
+      totals[i] = (totals[i] ?? 0) + points
+      if (cloud !== 0) clouds += 1
+    }
+    bombs += bombed
+    await saveRound(page)
+    await expectTotals(page, Object.fromEntries(names.map((name, i) => [name, format(totals[i] ?? 0)])))
+  }
+  expect(Math.min(bombs, clouds)).toBeGreaterThan(0)
+  const winner = names[totals.indexOf(Math.max(...totals))] ?? ''
+  await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText(`Sieg: ${winner}`)
+})
 
 test('Tichu: simulierte Partie über die Oberfläche', async ({ page }) => {
   test.slow()

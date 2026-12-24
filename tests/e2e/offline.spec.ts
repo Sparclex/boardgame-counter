@@ -28,7 +28,7 @@ test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', asyn
   // Auch die Titelbilder kommen aus dem Offline-Cache.
   await offline.goto('/neu')
   const covers = offline.locator('main img')
-  await expect(covers).toHaveCount(2)
+  await expect(covers).toHaveCount(3)
   for (const cover of await covers.all()) {
     await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
   }

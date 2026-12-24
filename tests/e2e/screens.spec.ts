@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { enterBids, enterTichu, enterTricks, expectTichuRound, openRound, saveRound, startGame } from './steps'
+import {
+  enterBids,
+  enterTichu,
+  enterTricks,
+  expectTichuRound,
+  openRound,
+  saveRound,
+  setStepper,
+  startGame,
+} from './steps'
 
 /** Prüft einen Bildschirm auf Barrierefreiheit, Touch-Ziele und Breite und legt einen Screenshot ab. */
 async function checkScreen(page: Page, name: string) {
@@ -92,6 +101,19 @@ for (const { title, colorScheme, viewport } of [
       await page.getByRole('button', { name: 'Beenden', exact: true }).click()
       await expect(page.getByRole('region', { name: 'Ergebnis' })).toBeVisible()
       await checkScreen(page, 'skull-king-ergebnis')
+
+      await page.goto('/neu/wizard')
+      await expect(page.getByRole('heading', { name: /^Spielt ihr mit Sonderkarten/ })).toBeVisible()
+      await checkScreen(page, 'wizard-sonderkarten')
+      await startGame(page, 'Wizard', [LONG, 'Finn', 'Gina'], 'Mit')
+      await openRound(page, 1)
+      await enterBids(page, { [LONG]: 0, Finn: 0, Gina: 1 })
+      await enterTricks(page, { [LONG]: 1, Finn: 0, Gina: 0 })
+      await setStepper(page, `Ansage mit Wolke ${LONG}`, 1)
+      await page.getByRole('group', { name: 'Sonderkarten' }).scrollIntoViewIfNeeded()
+      await checkScreen(page, 'wizard-stiche')
+      await saveRound(page)
+      await checkScreen(page, 'wizard-tafel')
 
       await page.goto('/')
       await expect(page.getByRole('region', { name: 'Verlauf' })).toBeVisible()

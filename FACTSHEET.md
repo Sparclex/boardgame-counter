@@ -2,7 +2,7 @@
 Stand: 17.12.2026 | Status: verbindliche MVP-Spezifikation
 
 ## Produkt
-Mobile-first, installierbare, vollständig offline nutzbare Board-Game-Punktezähler-PWA. MVP unterstützt **Tichu** und **Skull King**. Weitere Spiele später als separate, intern registrierte Spielmodule. Kein Backend, keine Accounts, keine Cloud-Synchronisation, keine Store-Veröffentlichung im MVP.
+Mobile-first, installierbare, vollständig offline nutzbare Board-Game-Punktezähler-PWA. MVP unterstützt **Tichu** und **Skull King**; **Wizard** kam am 24.12.2026 dazu. Weitere Spiele später als separate, intern registrierte Spielmodule. Kein Backend, keine Accounts, keine Cloud-Synchronisation, keine Store-Veröffentlichung im MVP.
 
 ## Technologiestack
 React + TypeScript + Vite+ (Vite 8, Vitest, Oxlint, Oxfmt); Tailwind CSS und Komponenten von shadcn/ui auf Base UI; Dexie/IndexedDB; Zod; Playwright; vite-plugin-pwa/Workbox; Git/GitHub; statisches Netlify-Hosting (`npm run build`, `dist`). Optional später Capacitor. Hermes Agent + DeepSeek V4.1 Flash als Entwicklungsworkflow.
@@ -14,6 +14,7 @@ Ordner:
 - `src/core/`: GameDefinition-Contract, GameRegistry, Session-IDs, Persistenzschnittstelle, Shared UI-Modelle.
 - `src/games/tichu/`: Tichu-Scoring, Schema, Setup, RoundEntry, Scoreboard, Tests.
 - `src/games/skull-king/`: Skull-King-Scoring, Schema, Setup, RoundEntry, Scoreboard, Tests.
+- `src/games/wizard/`: Wizard-Scoring, Schema, Setup, RoundEntry, Scoreboard, Tests.
 - `src/features/`: Katalog, Sessions, Verlauf, Backup/Import/Export.
 - `src/data/`: Dexie, Schema-Migrationen, atomare Transaktionen.
 - `src/components/ui/`: Design-System.
@@ -24,7 +25,7 @@ Ordner:
 Session: `id`, `gameId`, `rulesVersion`, `schemaVersion`, `createdAt`, `updatedAt`, `status`, `players`, `config`, `rounds`. Teamzuordnung nur in Tichu-Konfiguration; Skull King wertet pro Spieler. Kumulierte Punkte werden aus Runden abgeleitet. Rundenkorrekturen lösen vollständige Neuberechnung aus. Spielregel-Version pro Session fixieren, damit Updates alte Resultate nicht stillschweigend verändern.
 
 ## Gemeinsame MVP-Funktionen
-- Spielauswahl (Tichu oder Skull King), neue Session, Session fortsetzen, abgeschlossene Sessions und Verlauf.
+- Spielauswahl (Tichu, Skull King oder Wizard), neue Session, Session fortsetzen, abgeschlossene Sessions und Verlauf.
 - Spielername und Spieleinstellungen; spielabhängige Eingabemasken und Punktetafeln.
 - Runde hinzufügen, ändern, letzte Änderung rückgängig, Spiel beenden, Löschung bestätigen.
 - Offline-first, lokale Speicherung nach jeder Aktion, sichtbare Fehlerbehandlung.
@@ -58,8 +59,17 @@ Primärquelle: https://www.grandpabecksgames.com/pages/skull-king
 Regeltext zur überprüften klassischen Wertung: https://pointster.app/games/skull-king (19.11.2026)
 Regeln für Karten bis 13 (Schmidt Spiele): https://www.schmidtspiele.de/files/Produkte/7/75024%20-%20Skull%20King/75024_Skull_King_DE_FR_IT_GB.pdf
 
+## Wizard (Amigo)
+Die App fragt einmal, ob mit den Sonderkarten der Jubiläumseditionen gespielt wird; die Wahl steht danach in den Einstellungen.
+- 3–6 Spieler, Einzelwertung. 60 Karten: 20 Runden zu dritt, 15 zu viert, 12 zu fünft, 10 zu sechst; in Runde n je n Karten.
+- Ansage exakt erfüllt: 20 + 10 × Stiche. Verfehlt: −10 × |Ansage − Stiche|.
+- Mit Sonderkarten: Ein Stich mit Bombe gehört niemandem; die Wolke ändert die Ansage des Stichgewinners um +1 oder −1.
+- Gleichstand an der Spitze: mehrere Gewinner.
+- Ohne die Varianten des Regelhefts (Plus/minus Eins usw.).
+Quellen und Einzelheiten: [docs/RULES.md](docs/RULES.md)
+
 ## UI/UX
-- Start: Spiel wählen (Tichu/Skull King), laufende Sessions, Historie.
+- Start: Spiel wählen (Tichu/Skull King/Wizard), laufende Sessions, Historie.
 - Spielsetup und Rundeneingabe sind spielabhängig, gemeinsame Navigation/Buttons/Dialogs.
 - Tichu: Team-Scoreboard und schnelle Kartenpunkte-/Ansage-Eingabe.
 - Skull King: tabellarisches 10-Runden-Scoreboard mit Spielern, Ansagen, tatsächlichen Stichen und Bonus-Ereignissen; mobile horizontale Ansicht ohne winzige Touch-Ziele.

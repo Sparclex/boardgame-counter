@@ -1,6 +1,6 @@
 # Hinweise für Agenten
 
-Offlinefähiger Punktezähler für Tichu und Skull King (Karten bis 13 von Schmidt oder bis 14 von Grandpa Beck). Verbindlich ist [FACTSHEET.md](FACTSHEET.md); Wertungsdetails stehen in [docs/RULES.md](docs/RULES.md), der Arbeitsstand in [TASKS.md](TASKS.md).
+Offlinefähiger Punktezähler für Tichu, Skull King (Karten bis 13 von Schmidt oder bis 14 von Grandpa Beck) und Wizard (Amigo, mit oder ohne Sonderkarten). Verbindlich ist [FACTSHEET.md](FACTSHEET.md); Wertungsdetails stehen in [docs/RULES.md](docs/RULES.md), der Arbeitsstand in [TASKS.md](TASKS.md).
 
 ## Befehle
 
@@ -18,7 +18,7 @@ npx playwright install --with-deps chromium webkit   # einmalig; im Orb erledigt
 - `npm run serve` liefert `dist/` mit den Headern und Weiterleitungen aus `netlify.toml` aus. Die E2E-Tests nutzen denselben Server; Abstürze, Konsolenfehler und CSP-Verstösse lassen sie scheitern (`tests/e2e/fixtures.ts`).
 - Im Orb startet `amp orb services ensure` zwei Portale: `dev` (Live-Reload) und `release` (Build mit Service Worker, auch für echte Telefone). Nach Änderungen: `amp orb service restart release`.
 - Spielstände von Hand: `tests/fixtures/demo-backup.json` unter `/einstellungen` importieren, dann z. B. `/spiel/sk-gleichstand` oder `/spiel/sk-vor-letzter-runde` öffnen.
-- `tests/simulator.ts` spielt beide Spiele Karte für Karte und zählt unabhängig von `src/`. Ändert sich eine Regel, zuerst dort nach dem Regelheft anpassen, nie Code aus `src/` übernehmen.
+- `tests/simulator.ts` spielt alle Spiele Karte für Karte und zählt unabhängig von `src/`. Ändert sich eine Regel, zuerst dort nach dem Regelheft anpassen, nie Code aus `src/` übernehmen.
 - Nach UI-Änderungen die Screenshots in `test-results/screens/` ansehen (hell 412 px, dunkel 320 px). Neue Bildschirme in `tests/e2e/screens.spec.ts` ergänzen.
 - Neuer Test: einmal den Fehler einbauen und zeigen, dass der Test scheitert.
 

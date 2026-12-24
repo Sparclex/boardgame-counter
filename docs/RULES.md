@@ -110,3 +110,46 @@ Das Regelheft nennt keine Kartenzahl für Zusatzrunden. Der Tisch gibt sie ein (
 ### Nicht enthalten
 
 Rascal-Wertung, Beute (Loot), Krake, Weisser Wal, Piratenfähigkeiten, andere Kartenzahlen, und Erweiterungen.
+
+## Wizard: `amigo-3.0.v1`
+
+Quellen:
+
+1. [Regelheft von Amigo, Artikel 06900](https://blog.amigo-spiele.de/content/ap/rule/06900-DE-AmigoRule.pdf), Version 3.0. SHA-256: `b3d65bbf…6bccaef`. **Massgebend für das Grundspiel.**
+2. [25-Jahre-Edition, Artikel 02101](https://blog.amigo-spiele.de/content/ap/rule/02101-DE-AmigoRule.pdf), S. 13–20, sieben Sonderkarten. SHA-256: `2786b8cc…ab93e86`.
+3. [30-Jahre-Edition, Artikel 02601](https://blog.amigo-spiele.de/content/ap/rule/02601-DE-AmigoRule.pdf), S. 8–11, zusätzlich Hexe und Vampir. SHA-256: `cadb5096…827a4f8`. Dazu die [Regelfragen von Amigo](https://blog.amigo-spiele.de/2026/03/19/wizard-regel-faq).
+
+| Regel | Umsetzung |
+| --- | --- |
+| 3 bis 6 Spieler, 20, 15, 12 oder 10 Runden | 60 ÷ Spielerzahl, mit und ohne Sonderkarten |
+| In Runde n erhält jeder n Karten | Kartenzahl = Rundennummer |
+| Richtige Vorhersage: 20 Punkte und 10 je Stich | auch bei Ansage 0: 20 Punkte |
+| Falsche Vorhersage: −10 je Stich Abweichung | |
+| Die Summe der Vorhersagen ist frei | nicht geprüft; die Summe der Stiche muss stimmen |
+| Gleichstand: mehrere Gewinner | Gleichstand, keine Zusatzrunde |
+
+### Sonderkarten
+
+Vor dem ersten Spiel fragt die App, ob mit Sonderkarten gespielt wird. Die Antwort steht als `specialCards` in der Session. Nur zwei Karten ändern, was gezählt wird:
+
+- **Bombe:** Der Stich gehört niemandem. Die Stiche der Spieler und die Stiche mit Bombe ergeben zusammen die Kartenzahl.
+- **Wolke:** Wer ihren Stich gewinnt, ändert seine Ansage um +1 oder −1. Liegt die Bombe im selben Stich, entfällt das. Ob die Änderung am Ende der Runde (25 Jahre) oder sofort (30 Jahre) gilt, spielt für die Punkte keine Rolle.
+
+Die Hexe holt eine Karte aus dem Stich auf die Hand zurück. Bombe und Wolke wirken darum höchstens zweimal je Runde. Alle übrigen Sonderkarten entscheiden nur, wer einen Stich gewinnt.
+
+Die Hefte sagen nicht, ob die Wolke eine Ansage von 0 auf −1 senken darf. Die App lässt nur Ansagen ab 0 zu. Eine Ansage über der Kartenzahl ist möglich.
+
+### Beispielrechnungen
+
+| Fall | Punkte |
+| --- | --- |
+| Ansage 2, 2 Stiche (Regelheft, Henry) | 40 |
+| Ansage 2, 1 Stich (Anya) | −10 |
+| Ansage 0, 0 Stiche (Freya) | 20 |
+| Ansage 1, 4 Stiche | −30 |
+| Ansage 2, durch die Wolke 3, 3 Stiche | 50 |
+| Ansage 2, durch die Wolke 1, 2 Stiche | −10 |
+
+### Nicht enthalten
+
+Plus/minus Eins und die übrigen Varianten der Regelhefte, Wizard Extreme und andere Ableger.

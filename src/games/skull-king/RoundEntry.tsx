@@ -1,12 +1,12 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { BidList, TricksCard } from '../../components/bid-tricks'
 import { formatDelta } from '../../components/format'
 import { ActionBar } from '../../components/action-bar'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent } from '../../components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../components/ui/collapsible'
-import { Toggle } from '../../components/ui/toggle'
 import { Problems } from '../../components/problems'
 import { Stepper } from '../../components/stepper'
 import type { RoundEntryProps } from '../../core/game'
@@ -123,23 +123,12 @@ export function RoundEntry(props: Props) {
         <h2 className="text-lg font-semibold">
           Ansagen{cardsDealt !== null && ` · ${cardsDealt} ${cardsDealt === 1 ? 'Karte' : 'Karten'}`}
         </h2>
-        <ul className="grid grid-cols-1 gap-2">
-          {players.map((player) => (
-            <li key={player.id}>
-              <Card size="sm">
-                <CardContent className="flex items-center justify-between gap-3">
-                  <span className="truncate text-lg font-semibold">{player.name}</span>
-                  <Stepper
-                    label={`Ansage ${player.name}`}
-                    value={entryOf(player.id).bid}
-                    max={cardsDealt ?? maxCards(players.length)}
-                    onChange={(bid) => updateEntry(player.id, { bid })}
-                  />
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <BidList
+          players={players}
+          bidOf={(playerId) => entryOf(playerId).bid}
+          max={cardsDealt ?? maxCards(players.length)}
+          onChange={(playerId, bid) => updateEntry(playerId, { bid })}
+        />
         <ActionBar>
           <Problems items={problems} />
           <p className="text-center text-muted-foreground">Angesagt: {bids}</p>
@@ -164,70 +153,49 @@ export function RoundEntry(props: Props) {
           const bid = entry.bid ?? 0
           return (
             <li key={player.id}>
-              <Card size="sm">
-                <CardContent>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-lg font-semibold">{player.name}</span>
-                    <span className="text-xl font-bold tabular-nums" data-testid={`preview-${player.name}`}>
-                      {result && cardsDealt !== null ? formatDelta(scoreResult(result, cardsDealt, config)) : '–'}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-3">
-                    <Toggle
-                      variant="outline"
-                      className="min-h-12 min-w-0 shrink px-4 whitespace-normal"
-                      pressed={entry.tricksWon === bid}
-                      onPressedChange={() => updateEntry(player.id, { tricksWon: bid })}
+              <TricksCard
+                name={player.name}
+                bid={bid}
+                tricksWon={entry.tricksWon}
+                max={cardsDealt ?? maxCards(players.length)}
+                points={result && cardsDealt !== null ? scoreResult(result, cardsDealt, config) : null}
+                onChange={(tricksWon) => updateEntry(player.id, { tricksWon })}
+              >
+                {result && bid > 0 && isBidMet(result) && (
+                  <Collapsible className="mt-2">
+                    <CollapsibleTrigger
+                      render={
+                        <Button variant="outline" className="group w-full justify-between px-4 text-left font-medium" />
+                      }
                     >
-                      <span className="sr-only">{player.name}: </span>
-                      Ansage {bid} erfüllt
-                    </Toggle>
-                    <Stepper
-                      label={`Stiche ${player.name}`}
-                      value={entry.tricksWon}
-                      max={cardsDealt ?? maxCards(players.length)}
-                      onChange={(tricksWon) => updateEntry(player.id, { tricksWon })}
-                    />
-                  </div>
-                  {result && bid > 0 && isBidMet(result) && (
-                    <Collapsible className="mt-2">
-                      <CollapsibleTrigger
-                        render={
-                          <Button
-                            variant="outline"
-                            className="group w-full justify-between px-4 text-left font-medium"
-                          />
-                        }
-                      >
-                        <span>Bonus {player.name}</span>
-                        <span className="flex items-center gap-1 tabular-nums">
-                          {formatDelta(bonusPoints(result, config))}
-                          <ChevronDown className="group-aria-expanded:rotate-180" />
-                        </span>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <ul className="mt-2 grid grid-cols-1 gap-2">
-                          {bonusesFor(config).map((bonus) => (
-                            <li key={bonus.id} className="flex items-center justify-between gap-3">
-                              <span className="text-sm">
-                                {bonus.label} <span className="text-muted-foreground">+{bonus.points}</span>
-                              </span>
-                              <Stepper
-                                label={`${bonus.label}, ${player.name}`}
-                                value={entry.bonuses[bonus.id]}
-                                max={bonus.max}
-                                onChange={(value) =>
-                                  updateEntry(player.id, { bonuses: { ...entry.bonuses, [bonus.id]: value } })
-                                }
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  )}
-                </CardContent>
-              </Card>
+                      <span>Bonus {player.name}</span>
+                      <span className="flex items-center gap-1 tabular-nums">
+                        {formatDelta(bonusPoints(result, config))}
+                        <ChevronDown className="group-aria-expanded:rotate-180" />
+                      </span>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <ul className="mt-2 grid grid-cols-1 gap-2">
+                        {bonusesFor(config).map((bonus) => (
+                          <li key={bonus.id} className="flex items-center justify-between gap-3">
+                            <span className="text-sm">
+                              {bonus.label} <span className="text-muted-foreground">+{bonus.points}</span>
+                            </span>
+                            <Stepper
+                              label={`${bonus.label}, ${player.name}`}
+                              value={entry.bonuses[bonus.id]}
+                              max={bonus.max}
+                              onChange={(value) =>
+                                updateEntry(player.id, { bonuses: { ...entry.bonuses, [bonus.id]: value } })
+                              }
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </TricksCard>
             </li>
           )
         })}
