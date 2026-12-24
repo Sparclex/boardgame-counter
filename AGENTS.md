@@ -8,7 +8,7 @@ Offlinefähiger Punktezähler für Tichu und Skull King (Grandpa Beck, klassisch
 npm ci
 npm run dev
 npm run typecheck && npm run lint && npm run test && npm run build
-npx playwright install chromium   # einmalig
+npx playwright install --with-deps chromium webkit   # einmalig
 npm run test:e2e                  # baut und testet den Produktions-Build
 ```
 

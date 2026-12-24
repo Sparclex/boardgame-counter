@@ -1,0 +1,39 @@
+# Punktezähler
+
+Zählt Punkte für **Tichu** und **Skull King** (Grandpa Beck, klassische Wertung) auf dem Telefon, auch ohne Netz. Alle Spiele bleiben auf dem Gerät; Export und Import laufen über eine JSON-Datei.
+
+## Entwickeln
+
+Node ab 22.12.
+
+```sh
+npm ci
+npm run dev
+```
+
+| Befehl | Zweck |
+| --- | --- |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint, inklusive Modulgrenzen |
+| `npm run test` | Unit- und Datenbanktests |
+| `npm run build` | statischer Build nach `dist/` |
+| `npm run test:e2e` | baut und testet in Chromium und WebKit |
+
+Vor dem ersten E2E-Lauf: `npx playwright install --with-deps chromium webkit`. Die Tests legen Screenshots aller Bildschirme in `test-results/screens/` ab.
+
+## Dokumente
+
+- [FACTSHEET.md](FACTSHEET.md): verbindliche Spezifikation
+- [docs/RULES.md](docs/RULES.md): Regeln, Quellen, Beispielrechnungen
+- [ARCHITECTURE.md](ARCHITECTURE.md), [PRD.md](PRD.md), [TASKS.md](TASKS.md)
+
+## Release-Checkliste
+
+- [ ] `npm ci`, danach alle fünf Prüfbefehle erfolgreich
+- [ ] Wertung geändert? Neue `rulesVersion`, alte bleibt registriert
+- [ ] Datenform geändert? `SCHEMA_VERSION` erhöht, Migration und Test ergänzt
+- [ ] Version in `package.json` erhöht
+- [ ] iPhone (Safari) und Android (Chrome) von Hand: installieren, Flugmodus, neu starten, eine Runde eintragen, Backup exportieren und importieren
+- [ ] Freigabe für das Deployment liegt vor
+- [ ] Netlify: Header und SPA-Rewrite aus `netlify.toml` aktiv, Direktaufruf von `/backup` funktioniert
+- [ ] Update von der vorigen Version: Hinweis «Neue Version verfügbar» erscheint, Spiele bleiben erhalten
