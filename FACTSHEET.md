@@ -1,0 +1,78 @@
+# Board Game Counter – Factsheet v1.0
+Stand: 17.12.2026 | Status: verbindliche MVP-Spezifikation
+
+## Produkt
+Mobile-first, installierbare, vollständig offline nutzbare Board-Game-Punktezähler-PWA. MVP unterstützt **Tichu** und **Skull King**. Weitere Spiele später als separate, intern registrierte Spielmodule. Kein Backend, keine Accounts, keine Cloud-Synchronisation, keine Store-Veröffentlichung im MVP.
+
+## Technologiestack
+React + TypeScript + Vite 8; Tailwind CSS und ausgewählte shadcn/ui-/Radix-Komponenten; Dexie/IndexedDB; Zod; Vitest; Playwright; vite-plugin-pwa/Workbox; Git/GitHub; statisches Netlify-Hosting (`npm run build`, `dist`). Optional später Capacitor. Hermes Agent + DeepSeek V4.1 Flash als Entwicklungsworkflow.
+
+## Architekturentscheidung
+**Modularer Monolith, keine externe Plugin-Plattform.** Gemeinsamer Core für Spielkatalog, Sessions, Spieler, Persistenz, Backup, Navigation und UI; pro Spiel ein eigenständiges Modul für Regeln, Konfiguration, Eingabemaske, Validierung, Wertung und Spielende.
+
+Ordner:
+- `src/core/`: GameDefinition-Contract, GameRegistry, Session-IDs, Persistenzschnittstelle, Shared UI-Modelle.
+- `src/games/tichu/`: Tichu-Scoring, Schema, Setup, RoundEntry, Scoreboard, Tests.
+- `src/games/skull-king/`: Skull-King-Scoring, Schema, Setup, RoundEntry, Scoreboard, Tests.
+- `src/features/`: Katalog, Sessions, Verlauf, Backup/Import/Export.
+- `src/data/`: Dexie, Schema-Migrationen, atomare Transaktionen.
+- `src/components/ui/`: Design-System.
+- `tests/e2e/`: reale Nutzerabläufe.
+
+`GameDefinition<Config,Round>` bietet mindestens `id`, `name`, `rulesVersion`, `configSchema`, `roundSchema`, `createInitialConfig`, `validateRound`, `scoreRound`, `calculateTotals`, `getGameStatus` und zugehörige React-Screens. Kein `any`-basiertes unvalidiertes Payload; in der Speicherung kann das spielspezifische Payload `unknown` sein und wird anhand `gameId` und `rulesVersion` validiert. Registrierung explizit in einer Map; kein Runtime-Code-Loading.
+
+Session: `id`, `gameId`, `rulesVersion`, `schemaVersion`, `createdAt`, `updatedAt`, `status`, `players`, `config`, `rounds`. Teamzuordnung nur in Tichu-Konfiguration; Skull King wertet pro Spieler. Kumulierte Punkte werden aus Runden abgeleitet. Rundenkorrekturen lösen vollständige Neuberechnung aus. Spielregel-Version pro Session fixieren, damit Updates alte Resultate nicht stillschweigend verändern.
+
+## Gemeinsame MVP-Funktionen
+- Spielauswahl (Tichu oder Skull King), neue Session, Session fortsetzen, abgeschlossene Sessions und Verlauf.
+- Spielername und Spieleinstellungen; spielabhängige Eingabemasken und Punktetafeln.
+- Runde hinzufügen, ändern, letzte Änderung rückgängig, Spiel beenden, Löschung bestätigen.
+- Offline-first, lokale Speicherung nach jeder Aktion, sichtbare Fehlerbehandlung.
+- **Pflicht: versionierter JSON-Export/Import sämtlicher Spiele, Spieler, Konfigurationen, Runden und Regelversionen.** Zod-Validierung, Dateigrössenlimit, Importvorschau, atomarer Import, Zusammenführen ohne stilles Überschreiben, optional explizit bestätigtes Ersetzen, Test auf Export/Import-Roundtrip. Unbekannte Spiel-IDs oder Regelversionen nicht stillschweigend verwerfen; sicheren Fehler oder lesbare Archivansicht vorsehen.
+- PWA-Manifest, Icons, Offline-Service-Worker, sichere Update-Aktivierung.
+
+## Tichu (Viererspiel, Fata Morgana)
+- Genau 4 Spieler in 2 Teams, je 2 Spieler; Zielwert standardmässig 1000, optional konfigurierbar.
+- Normale Kartenpunkte: 5er +5, 10er +10, Könige +10, Drache +25, Phönix -25; zusammen 100. Team A kann -25 bis 125 Kartenpunkte haben, Team B = 100 - Team A.
+- Kleines Tichu ±100, grosses Tichu ±200 je ansagendem Spieler; erfolgreich nur wenn genau dieser Spieler zuerst ausging.
+- Doppelsieg: Erste zwei Ausspieler im selben Team => 200:0 statt Kartenwertung; Ansageboni zusätzlich.
+- Erfassung: normale Kartenpunkte oder Doppelsieg, Ansagen pro Spieler, erster ausgeschiedener Spieler, automatische Gesamtergebnisse.
+- Bei gleichzeitiger Zielerreichung höhere Gesamtpunktzahl entscheidet; Gleichstand führt zur Fortsetzung.
+- Tests: normale/negative Kartenpunkte, Ansagen beider Teams, Doppelsieg, Korrekturen, Gleichstand.
+Quelle: https://fatamorgana.ch/media/pages/fatamorgana/tichu/english-rules/ee9126a1b5-1703236359/tichu_e.pdf
+
+## Skull King (MVP: klassische Wertung der aktuellen Grandpa-Beck-Ausgabe)
+- 2–8 Spieler, Einzelwertung. 10 Runden; normalerweise 1 bis 10 Karten/Runde, bei 8 Spielern in Runde 9 und 10 nur 8 Karten pro Person laut Regeln.
+- Pro Spieler und Runde: Stichansage `bid`, tatsächlich gewonnene Stiche `tricksWon`, optionale regelkonforme Bonusereignisse.
+- Ansage > 0 und exakt erfüllt: 20 × Ansage plus zulässige Boni.
+- Ansage > 0 und verfehlt: −10 × |Ansage − Stiche|; keine Boni.
+- Ansage 0, tatsächlich 0: +10 × Kartenanzahl der Runde.
+- Ansage 0, tatsächlich > 0: −10 × Kartenanzahl der Runde.
+- Klassische Boni nur bei erfüllter Ansage: gefangene 14er in Gelb/Grün/Violett je +10, schwarze 14 +20; Meerjungfrau durch Pirat +20; Pirat durch Skull King +30; Skull King durch Meerjungfrau +40. Bonusereignisse müssen anhand der offiziellen Regelinterpretation erfasst werden; nicht aus blossen Stichzahlen ableitbar.
+- Summe tatsächlich gewonnener Stiche aller Spieler muss der Rundenzahl entsprechen (bei klassischer Partie ohne Kraken); Eingabe entsprechend validieren. Für Bonus-Events keine nicht verifizierten Automatikannahmen.
+- Nach Runde 10 gewinnt die höchste Gesamtpunktzahl; Gleichstände als Gleichstand darstellen, sofern Regeln keinen Tie-Break vorgeben.
+- MVP **ohne** Rascal Scoring, Loot, Kraken, White Whale, Erweiterungskarten und optionale Piratenfähigkeiten. Diese Editionen/Varianten später explizit als getrennte Rulesets unterstützen; niemals klassische und andere Wertungen mischen.
+- Tests: korrekte/verfehlte Ansage, Nullansage, Bonus nur bei Treffer, mehrere Spieler, 8-Spieler-Sonderfall, 10-Runden-Ende, negative Werte.
+Primärquelle: https://www.grandpabecksgames.com/pages/skull-king
+Regeltext zur überprüften klassischen Wertung: https://pointster.app/games/skull-king (19.11.2026)
+WICHTIG: Es existieren andere Ausgaben, z.B. Schmidt Spiele mit abweichender Kartenzahl/Spielerzahl. Diese sind nicht MVP-Ziel: https://www.schmidtspiele.de/files/Produkte/7/75024%20-%20Skull%20King/75024_Skull_King_DE_FR_IT_GB.pdf
+
+## UI/UX
+- Start: Spiel wählen (Tichu/Skull King), laufende Sessions, Historie.
+- Spielsetup und Rundeneingabe sind spielabhängig, gemeinsame Navigation/Buttons/Dialogs.
+- Tichu: Team-Scoreboard und schnelle Kartenpunkte-/Ansage-Eingabe.
+- Skull King: tabellarisches 10-Runden-Scoreboard mit Spielern, Ansagen, tatsächlichen Stichen und Bonus-Ereignissen; mobile horizontale Ansicht ohne winzige Touch-Ziele.
+- Touch-Ziele ≥44 CSS-Pixel, hoher Kontrast, Dark-Mode-fähig, grosse Zahlen, einhändig, reduzierte Animationen und Accessibility.
+
+## Qualität und Release
+- `npm run typecheck`, `npm run lint`, `npm run test`, `npm run test:e2e`, `npm run build` erfolgreich (Scripts im Projekt anlegen).
+- Mindestens je ein kompletter Tichu- und Skull-King-Spielablauf E2E; Offline-Neustart, Korrektur/Undo, Import/Export mit gemischten Spielen.
+- Import unbekannter Regeln darf keine gespeicherten Sessions zerstören.
+- iOS Safari und Android Chrome manuell testen; Playwright Screenshots bei mobilen Viewports.
+- Statisches Hosting auf Netlify mit SPA-Rewrite; keine API-Keys im Client.
+
+## Später, nicht MVP
+Weitere Spiele, Benutzerprofile, Statistiken, Cloud-Sync, Multiplayer, optionale Skull-King-Regelvarianten, App-Store-Distribution mit Capacitor. Keine Generalisierung zu einem No-Code-Regel-Editor, keine Plugin-Marketplace-Infrastruktur.
+
+## Offene Entscheidung
+Skull-King-Ausgabe: Für MVP **gewählt** Grandpa Beck klassische Wertung. Falls tatsächlich Schmidt-Spiele-Ausgabe genutzt wird, vor Implementierung umstellen; die Regelwerke dürfen nicht gemischt werden.

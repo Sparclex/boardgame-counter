@@ -1,0 +1,18 @@
+# Produktanforderungen (MVP)
+
+Quelle: [FACTSHEET.md](FACTSHEET.md). Die App ersetzt den Notizblock am Spieltisch: ein Telefon, eine Hand, kein Netz.
+
+| Nr. | Akzeptanzkriterium | Nachweis |
+| --- | --- | --- |
+| A1 | Zwei Spiele stehen zur Wahl; Spiele lassen sich fortsetzen, beenden und nach Bestätigung löschen | E2E |
+| A2 | Tichu wertet die Beispiele aus `docs/RULES.md` richtig | Vitest, E2E |
+| A3 | Skull King wertet die Beispiele aus `docs/RULES.md` richtig, inklusive Runde 9/10 mit 8 Spielern | Vitest, E2E |
+| A4 | Eine korrigierte Runde rechnet alle Punkte neu; Rückgängig stellt den vorigen Stand her | Vitest, E2E |
+| A5 | Jede Aktion ist sofort gespeichert; Neuladen verliert nichts, auch keine angefangene Runde | E2E |
+| A6 | Export und Import beider Spiele sind verlustfrei; Unbekanntes bleibt als Archiv erhalten | Vitest, E2E |
+| A7 | Zusammenführen überschreibt nichts; Ersetzen verlangt eine Bestätigung; fehlerhafte Dateien ändern nichts | Vitest, E2E |
+| A8 | Nach dem ersten Laden startet die App ohne Netz | E2E |
+| A9 | Touch-Ziele ≥ 44 px, keine axe-Verstösse (WCAG A/AA), Hell- und Dunkelmodus, reduzierte Animationen | E2E, Screenshots |
+| A10 | Statischer Build für Netlify mit SPA-Rewrite | Build, `netlify.toml` |
+
+Nicht im MVP: weitere Spiele, Konten, Cloud, Statistiken, Regelvarianten, App-Stores.
