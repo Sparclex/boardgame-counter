@@ -44,7 +44,8 @@ export interface GameDefinition<Config, Round> {
   id: string
   name: string
   tagline: string
-  Icon: ComponentType<{ className?: string }>
+  /** Adresse des quadratischen Titelbilds. Es liegt im Build, damit es offline erscheint. */
+  cover: string
   /** Fixiert die Wertung je Session. Jede Änderung der Wertung braucht eine neue Version. */
   rulesVersion: string
   rulesLabel: string

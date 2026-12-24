@@ -15,9 +15,7 @@ export function NewGamePage() {
               replace
               className="flex items-center gap-4 rounded-2xl bg-surface p-4 active:bg-line"
             >
-              <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-primary text-on-primary">
-                <game.Icon className="size-9" />
-              </span>
+              <img src={game.cover} alt="" className="size-20 shrink-0 rounded-xl" />
               <span className="min-w-0 flex-1">
                 <span className="block text-xl font-bold">{game.name}</span>{' '}
                 <span className="block text-muted">{game.tagline}</span>

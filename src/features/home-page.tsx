@@ -64,20 +64,21 @@ function SessionList({ title, sessions }: { title: string; sessions: Session[] }
 function SessionCard({ session }: { session: Session }) {
   const opened = openSession(session, registry)
   const playable = opened.kind === 'ok'
-  const Icon = playable ? opened.game.Icon : Archive
   const isFinished = session.status === 'finished'
   const rounds = `${session.rounds.length} ${session.rounds.length === 1 ? 'Runde' : 'Runden'}`
 
   return (
     <Link to={`/spiel/${session.id}`} className="block rounded-2xl bg-surface p-4 active:bg-line">
       <span className="flex items-center gap-3">
-        <span
-          className={`grid size-11 shrink-0 place-items-center rounded-xl ${isFinished || !playable ? 'bg-line text-ink' : 'bg-primary text-on-primary'}`}
-        >
-          <Icon className="size-6" />
-        </span>
+        {playable ? (
+          <img src={opened.game.cover} alt="" className="size-14 shrink-0 rounded-xl" />
+        ) : (
+          <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-line">
+            <Archive className="size-7" />
+          </span>
+        )}
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
+          <span className="flex items-baseline justify-between gap-2">
             <span className="truncate text-lg font-bold">{playable ? opened.game.name : session.gameId}</span>{' '}
             <span className="shrink-0 text-sm text-muted">{rounds}</span>
           </span>{' '}

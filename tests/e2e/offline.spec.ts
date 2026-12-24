@@ -25,6 +25,14 @@ test('Flugmodus nach dem ersten Laden: Neustart, Spielen und Direktaufruf', asyn
   await offline.reload()
   await expectTotals(offline, { A: '−25', B: '125' })
 
+  // Auch die Titelbilder kommen aus dem Offline-Cache.
+  await offline.goto('/neu')
+  const covers = offline.locator('main img')
+  await expect(covers).toHaveCount(2)
+  for (const cover of await covers.all()) {
+    await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(192)
+  }
+
   await offline.goto('/neu/skull-king')
   await expect(offline.getByRole('heading', { name: 'Skull King' })).toBeVisible()
   // Nachweis, dass wirklich kein Netz da ist.

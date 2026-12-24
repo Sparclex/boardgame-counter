@@ -12,6 +12,7 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M8 Gesamtprüfung, README, Release-Checkliste
 - [x] M9 Startseite neu, eigene Spielauswahl, Backup in den Einstellungen
 - [x] M10 Prüfwerkzeug: Netlify-Server, Simulator, Orb-Setup, Beispieldaten
+- [x] M11 Titelbilder der Spiele statt Icons
 
 **Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Push und Deployment brauchen eine Freigabe.
 
@@ -38,6 +39,7 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 
 ## Offene Punkte
 
+- Die Titelbilder (`src/games/*/cover.webp`) sind Ausschnitte der Schachtelbilder von [Fata Morgana](https://fatamorgana.ch/fatamorgana/tichu) und [Grandpa Beck's Games](https://www.grandpabecksgames.com/products/skull-king%C2%AE). Sie sind urheberrechtlich geschützt; vor einer Veröffentlichung braucht es die Erlaubnis der Verlage.
 - Das Skull-King-Regelheft nennt keine Kartenzahl für Zusatzrunden; der Tisch gibt sie ein ([docs/RULES.md](docs/RULES.md)).
 - `npm audit` meldet 4 moderate Schwachstellen (`minimatch` über `workbox-build`). Sie betreffen nur den Build mit eigenen Dateimustern, nicht die ausgelieferte App. npm bietet als Behebung nur eine ältere Hauptversion von `vite-plugin-pwa` an.
 - Das JavaScript-Bündel misst rund 556 kB (174 kB gzip). Vite warnt ab 500 kB; nach dem ersten Laden kommt es aus dem Cache.
