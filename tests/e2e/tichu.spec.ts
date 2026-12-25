@@ -7,7 +7,7 @@ test('Tichu: ganzes Spiel mit Korrektur, Undo und Spielende', async ({ page }) =
   // Unvollständige Eingabe wird erklärt und nicht gespeichert.
   await expectTichuRound(page, 1)
   await page.getByRole('button', { name: 'Runde speichern' }).click()
-  await expect(page.getByRole('alert')).toContainText('Wer war zuerst fertig?')
+  await expect(page.getByRole('alert')).toContainText('Bitte den Sieger der Runde wählen.')
 
   // 70 : 30, Anna verliert Tichu, Cleo erfüllt grosses Tichu → −30 : 230
   await enterTichu(page, { firstOut: 'Cleo', calls: { Anna: 'Tichu', Cleo: 'Grosses' }, cards: 70 })

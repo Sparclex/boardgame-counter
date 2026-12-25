@@ -2,10 +2,10 @@ import { z } from 'zod'
 import { migrateSession } from './migrations'
 import { openSession } from './open-session'
 import type { GameRegistry } from './registry'
-import { sessionSchema, type Session } from './session'
+import { playerSchema, sessionSchema, type Session } from './session'
 
 export const BACKUP_FORMAT = 'board-game-counter-backup'
-export const BACKUP_FORMAT_VERSION = 1
+export const BACKUP_FORMAT_VERSION = 2
 /** Reicht für Tausende Spiele: Ein eigener Export muss immer wieder importierbar sein. */
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 
@@ -13,23 +13,32 @@ const backupHeaderSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
   formatVersion: z.number().int(),
 })
-const backupSchema = z.strictObject({
+const contents = {
   format: z.literal(BACKUP_FORMAT),
-  formatVersion: z.literal(BACKUP_FORMAT_VERSION),
   exportedAt: z.iso.datetime(),
   sessions: z.array(z.unknown()).max(10_000),
-})
+}
+const backupSchema = z.discriminatedUnion('formatVersion', [
+  z.strictObject({ ...contents, formatVersion: z.literal(1) }),
+  z.strictObject({
+    ...contents,
+    formatVersion: z.literal(BACKUP_FORMAT_VERSION),
+    players: z.array(playerSchema.shape.name).max(100_000),
+  }),
+])
 
 export interface Backup {
   exportedAt: string
   sessions: Session[]
+  /** Namen der Spielerverwaltung. */
+  players: string[]
 }
 
 /** Meldung, die dem Nutzer so angezeigt werden darf. */
 export class BackupError extends Error {}
 
-export function createBackup(sessions: Session[], exportedAt: string): string {
-  return JSON.stringify({ format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, sessions })
+export function createBackup({ exportedAt, sessions, players }: Backup): string {
+  return JSON.stringify({ format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, exportedAt, sessions, players })
 }
 
 /**
@@ -55,7 +64,12 @@ export function parseBackup(text: string, registry: GameRegistry): Backup {
   if (new Set(sessions.map((session) => session.id)).size !== sessions.length) {
     throw new BackupError('Das Backup enthält dasselbe Spiel mehrfach.')
   }
-  return { exportedAt: backup.data.exportedAt, sessions }
+  // Version 1 kannte keine Spielerverwaltung.
+  const players =
+    backup.data.formatVersion === 1
+      ? sessions.flatMap((session) => session.players.map((player) => player.name))
+      : backup.data.players
+  return { exportedAt: backup.data.exportedAt, sessions, players }
 }
 
 function parseSession(raw: unknown, position: number, registry: GameRegistry): Session {

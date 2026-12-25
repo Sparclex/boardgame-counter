@@ -71,13 +71,13 @@ test('zwei Tabs mit Tichu: Das zweite rückt zur nächsten Runde vor', async ({ 
   await startGame(page, 'Tichu', TEAMS)
   const other = await context.newPage()
   await other.goto(page.url())
-  await other.getByRole('button', { name: 'Cleo: Zuerst' }).click()
+  await other.getByRole('button', { name: 'Cleo: Sieger' }).click()
   await enterTichu(page, { firstOut: 'Anna' })
   await saveRound(page)
 
   await expectTichuRound(other, 2)
   await expectTotals(other, { A: '200', B: '0' })
-  await expect(other.getByRole('button', { name: 'Cleo: Zuerst' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(other.getByRole('button', { name: 'Cleo: Sieger' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('voller Speicher: Die Meldung erscheint einmal, die Eingabe bleibt stehen', async ({ page }) => {
@@ -164,7 +164,7 @@ for (const failure of ['abort', 'hang'] as const) {
       ['Anna', { A: '200', B: '0' }],
     ] as const) {
       await page.getByRole('button', { name: 'Runde 1 korrigieren' }).click()
-      await page.getByRole('button', { name: `${first}: Zuerst` }).click()
+      await page.getByRole('button', { name: `${first}: Sieger` }).click()
       await page.waitForTimeout(500)
       await loseConnection(page, failure, 'readwrite')
       await saveRound(page)

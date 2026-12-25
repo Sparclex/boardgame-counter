@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sumRounds, type GameContext, type GameStatus, type Party, type Scores } from '../../core/game'
+import { sumRounds, type GameContext, type GameStatus, type Party, type Prediction, type Scores } from '../../core/game'
 
 // Regeln, Quelle und Beispielrechnungen: docs/RULES.md
 
@@ -166,7 +166,11 @@ function validateBonuses(results: PlayerResult[], config: SkullKingConfig): stri
 }
 
 export function getParties({ players }: Context): Party[] {
-  return players.map((player) => ({ id: player.id, label: player.name }))
+  return players.map((player) => ({ id: player.id, label: player.name, playerIds: [player.id] }))
+}
+
+export function getPredictions({ results }: SkullKingRound): Prediction[] {
+  return Object.entries(results).map(([playerId, result]) => ({ playerId, label: 'Ansagen', met: isBidMet(result) }))
 }
 
 export function scoreRound(round: SkullKingRound, _roundIndex: number, { config }: Context): Scores {

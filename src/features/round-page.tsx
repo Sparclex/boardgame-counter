@@ -28,7 +28,7 @@ export function RoundPage() {
 }
 
 function RoundEditor({ opened, roundIndex, draft }: { opened: OpenedSession; roundIndex: number; draft: unknown }) {
-  const { session, game } = opened
+  const { session, group } = opened
   const navigate = useNavigate()
   // Gilt ab dem Öffnen: Trägt ein anderes Tab die Runde inzwischen ein, darf daraus keine Korrektur werden.
   const [isNew] = useState(roundIndex === session.rounds.length)
@@ -37,7 +37,7 @@ function RoundEditor({ opened, roundIndex, draft }: { opened: OpenedSession; rou
   return (
     <Page
       title={isNew ? `Runde ${roundIndex + 1}` : `Runde ${roundIndex + 1} korrigieren`}
-      subtitle={game.name}
+      subtitle={group.title}
       back={back}
     >
       <RoundForm

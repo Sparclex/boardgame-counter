@@ -53,7 +53,7 @@ function SessionCard({ session }: { session: Session }) {
           )}
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-lg font-bold">{playable ? opened.game.name : session.gameId}</span>{' '}
+              <span className="truncate text-lg font-bold">{playable ? opened.group.title : session.gameId}</span>{' '}
               <span className="shrink-0 text-sm text-muted-foreground">{rounds}</span>
             </span>{' '}
             <span className="block text-sm text-muted-foreground">{formatDate(session.updatedAt)}</span>

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '../../components/ui/card'
 import { Field, FieldLabel } from '../../components/ui/field'
 import { Input } from '../../components/ui/input'
 import { Problems } from '../../components/problems'
-import { NameField, createPlayers, validateNames } from '../../components/player-names'
+import { KnownPlayers, NameField, createPlayers, validateNames } from '../../components/player-names'
 import type { SetupProps } from '../../core/game'
 import { DEFAULT_TARGET, createInitialConfig, tichuConfigSchema, type TichuConfig } from './rules'
 
@@ -14,7 +14,7 @@ const TEAMS = [
   { label: 'Team B', seats: [2, 3] },
 ]
 
-export function Setup({ onCreate }: SetupProps<TichuConfig>) {
+export function Setup({ knownPlayers, onCreate }: SetupProps<TichuConfig>) {
   const [names, setNames] = useState(['', '', '', ''])
   const [target, setTarget] = useState(String(DEFAULT_TARGET))
   const [problems, setProblems] = useState<string[]>([])
@@ -32,6 +32,7 @@ export function Setup({ onCreate }: SetupProps<TichuConfig>) {
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
+      <KnownPlayers known={knownPlayers} names={names} max={names.length} onChange={setNames} />
       {TEAMS.map((team, teamIndex) => (
         <Card key={team.label} role="group" aria-label={team.label}>
           <CardHeader>

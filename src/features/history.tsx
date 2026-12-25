@@ -1,7 +1,8 @@
 import { Button } from '../components/ui/button'
-import { Toggle } from '../components/ui/toggle'
+import { groupOf } from '../core/open-session'
 import type { Session } from '../core/session'
 import { registry } from '../games/registry'
+import { GameFilter } from './game-filter'
 import { SearchField, matches } from './search'
 import { SessionList } from './session-list'
 import { useStoredState } from './use-stored-state'
@@ -11,16 +12,16 @@ export function History({ sessions }: { sessions: Session[] }) {
   const [query, setQuery] = useStoredState(sessionStorage, 'history-query')
   const [storedGame, setGame] = useStoredState(sessionStorage, 'history-game')
 
-  const games = new Map(
-    sessions.map(({ gameId }) => [gameId, registry.catalog.find((game) => game.id === gameId)?.name ?? gameId]),
-  )
+  const entries = sessions.map((session) => ({ session, group: groupOf(session, registry) }))
+  const games = new Map(entries.map(({ group }) => [group.id, group]))
   // Das letzte Spiel dieser Art kann inzwischen gelöscht sein.
   const game = games.has(storedGame) ? storedGame : ''
-  const shown = sessions.filter(
-    (session) =>
-      (game === '' || session.gameId === game) &&
-      matches(session.players.map((player) => player.name).join(' '), query),
-  )
+  const shown = entries
+    .filter(
+      ({ session, group }) =>
+        (game === '' || group.id === game) && matches(session.players.map((player) => player.name).join(' '), query),
+    )
+    .map(({ session }) => session)
   if (sessions.length === 0) return null
 
   return (
@@ -28,15 +29,7 @@ export function History({ sessions }: { sessions: Session[] }) {
       {(sessions.length > 1 || query !== '') && (
         <div role="search" aria-label="Verlauf filtern" className="mb-3 grid grid-cols-1 gap-2">
           <SearchField label="Spieler suchen" value={query} onChange={setQuery} />
-          {games.size > 1 && (
-            <div role="group" aria-label="Spiel" className="flex flex-wrap gap-2">
-              {[['', 'Alle'] as const, ...games].map(([id, name]) => (
-                <Toggle key={id} variant="outline" pressed={game === id} onPressedChange={() => setGame(id)}>
-                  {name}
-                </Toggle>
-              ))}
-            </div>
-          )}
+          {games.size > 1 && <GameFilter groups={[...games.values()]} value={game} onChange={setGame} />}
         </div>
       )}
       {shown.length === 0 && (

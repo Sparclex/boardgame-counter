@@ -1,18 +1,32 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { registry } from '../games/registry'
 import { createBackup, parseBackup, planImport } from './backup'
+import type { Session } from './session'
 import { skullKingSession, tichuSession, unknownSession } from './test-sessions'
 
 const EXPORTED_AT = '2026-12-24T10:00:00.000Z'
+const players = ['Anna', 'Zoë']
+const create = (...sessions: Session[]) => createBackup({ exportedAt: EXPORTED_AT, sessions, players })
 const parse = (text: string) => parseBackup(text, registry)
 
 describe('Backup', () => {
   it('überträgt beide Spiele und unbekannte Regelwerke verlustfrei', () => {
     const sessions = [tichuSession(), skullKingSession(), unknownSession()]
-    expect(parse(createBackup(sessions, EXPORTED_AT))).toEqual({
+    expect(parse(create(...sessions))).toEqual({
       exportedAt: EXPORTED_AT,
       sessions,
+      players,
     })
+  })
+
+  it('liest Dateien der Version 1 und übernimmt die Spieler aus den Spielen', () => {
+    const file = { format: 'board-game-counter-backup', formatVersion: 1, exportedAt: EXPORTED_AT }
+    expect(parse(JSON.stringify({ ...file, sessions: [tichuSession()] })).players).toEqual([
+      'Anna',
+      'Ben',
+      'Cleo',
+      'Dan',
+    ])
   })
 
   const broken = { ...tichuSession(), rounds: [{ kind: 'cards', teamACardPoints: 63 }] }
@@ -26,18 +40,17 @@ describe('Backup', () => {
       },
     ],
   }
-  const file = (change: object) =>
-    JSON.stringify({ ...JSON.parse(createBackup([tichuSession()], EXPORTED_AT)), ...change })
+  const file = (change: object) => JSON.stringify({ ...JSON.parse(create(tichuSession())), ...change })
 
   it.each([
     ['kein JSON', '{', 'kein gültiges JSON'],
     ['fremde Datei', '{"foo":1}', 'kein Backup dieser App'],
-    ['neueres Dateiformat', file({ formatVersion: 2 }), 'neueren App-Version'],
+    ['neueres Dateiformat', file({ formatVersion: 3 }), 'neueren App-Version'],
     ['neuere Session', file({ sessions: [{ ...tichuSession(), schemaVersion: 2 }] }), 'neueren App-Version'],
-    ['ungültige Runde neben gültigem Spiel', createBackup([skullKingSession(), broken], EXPORTED_AT), 'Spiel 2'],
-    ['regelwidrige Stichsumme', createBackup([surplusTrick], EXPORTED_AT), '2 Stiche'],
+    ['ungültige Runde neben gültigem Spiel', create(skullKingSession(), broken), 'Spiel 2'],
+    ['regelwidrige Stichsumme', create(surplusTrick), '2 Stiche'],
     ['fehlende Spieler', file({ sessions: [{ ...tichuSession(), players: [] }] }), 'beschädigt'],
-    ['doppelte ID', createBackup([tichuSession(), tichuSession()], EXPORTED_AT), 'mehrfach'],
+    ['doppelte ID', create(tichuSession(), tichuSession()), 'mehrfach'],
   ])('lehnt ab: %s', (_name, text, message) => {
     expect(() => parse(text)).toThrow(message)
   })

@@ -4,10 +4,10 @@ Statische React-App ohne Backend. Der Core verwaltet die Spiele. Die Spielmodule
 
 ```
 src/
-  core/        Session-Modell, GameDefinition, Auswertung, Migrationen, Backup-Logik (ohne React/Dexie-Zugriff)
-  games/       registry.ts, tichu/, skull-king/, wizard/ (rules.ts, Setup, RoundEntry, Scoreboard, Tests)
+  core/        Session-Modell, GameDefinition, Auswertung, Statistik, Migrationen, Backup-Logik (ohne React/Dexie-Zugriff)
+  games/       registry.ts, tichu/, skull-king/, wizard/, custom/ (rules.ts, Setup, RoundEntry, Scoreboard, Tests)
   data/        Dexie-Datenbank und atomare Schreibvorgänge
-  features/    Startseite mit Verlauf, Spielauswahl, Spielansicht, Rundeneingabe, Einstellungen mit Backup
+  features/    Startseite mit Verlauf, Spielauswahl, Spielansicht, Rundeneingabe, Statistik, Einstellungen mit Spielern und Backup
   components/  gemeinsame UI-Bausteine; ui/ enthält die Komponenten von shadcn/ui auf Base UI
 tests/         simulator.ts als unabhängige Gegenprobe, e2e/ mit Playwright gegen den Produktions-Build
 scripts/       serve.mjs: Auslieferung wie Netlify
@@ -35,9 +35,19 @@ Die App berechnet Punkte immer aus den Runden und speichert sie nie.
 
 `edition` ist eine Frage, die `/neu/:gameId` vor dem ersten Spiel stellt. `src/data/editions.ts` merkt sich die Antwort im `localStorage`, die Einstellungen zeigen sie unter `/einstellungen/spiele` an. Das Spiel übernimmt sie beim Start in die `config`; laufende Spiele ändern sich darum nie. Die Antwort ist nicht Teil des Backups.
 
-Skull King und Wizard teilen sich die Bausteine für Spielstart, Ansagen und Punktetafel (`player-list-form`, `bid-tricks` und `bid-table` in `src/components/`). Sie kennen keine Regel; Punkte und Grenzen kommen vom Spiel.
+Skull King und Wizard teilen sich die Bausteine für Spielstart, Ansagen und Punktetafel (`player-list-form`, `bid-tricks` und `score-table` in `src/components/`); das freie Spiel nutzt Spielstart und Tafel mit. Sie kennen keine Regel; Punkte und Grenzen kommen vom Spiel.
+
+Drei Angaben beschreiben, worin das freie Spiel (`custom`) abweicht: `titleOf` liefert den Namen vom Tisch, `lowestWins` dreht die Rangliste um, und `endsManually` macht das Beenden von Hand zu einem gültigen Resultat. `groupOf` fasst Spiele für Verlauf und Statistik zusammen, freie Spiele nach ihrem Namen.
 
 Ein neues Spiel braucht einen Ordner unter `src/games/`, eine `GameDefinition` und einen Eintrag in der Registry.
+
+## Spieler und Statistik
+
+Jedes Spiel speichert seine Spieler mit Namen und einer eigenen ID. Über mehrere Spiele hinweg ist jemand am Namen erkennbar (`nameKey`, ohne Gross- und Kleinschreibung). So gehören auch importierte und alte Spiele dazu, ohne dass IDs in `config` und `rounds` ändern müssten.
+
+Die Tabelle `players` enthält nur die Namen, die der Spielstart vorschlägt. Neue Spiele und Importe ergänzen sie. Umbenennen ändert den Eintrag und alle Spiele in einer Transaktion; gibt es den neuen Namen schon, verlangt es eine Bestätigung und scheitert, wenn beide im selben Spiel vorkommen. Entfernen löscht nur den Vorschlag.
+
+`src/core/statistics.ts` berechnet die Statistik bei jedem Aufruf aus den beendeten Spielen. Vorzeitig beendete zählen nicht. Trefferquoten kommen aus `getPredictions` des Spiels.
 
 ## Persistenz
 
@@ -46,16 +56,17 @@ Dexie-Datenbank `board-game-counter`:
 - `sessions`: die Spiele.
 - `undo`: bis zu 20 frühere Stände je Spiel.
 - `drafts`: die angefangene Runde je Spiel.
+- `players`: die Namen der Spielerverwaltung (seit Datenbankversion 2, beim Update aus den Spielen gefüllt).
 
 `undo` und `drafts` sind nicht Teil des Backups. `addRound` verlangt die erwartete Rundenzahl und lehnt eine schon eingetragene Runde ab.
 
-Seiten lesen über `useSaved` (`src/features/use-saved.ts`), Schreibvorgänge laufen über `access` (`src/data/db.ts`). Telefone kappen die Verbindung zur Datenbank im Hintergrund. `liveQuery` verschluckt die daraus folgenden Fehler, und die Seite bliebe leer. `access` bricht deshalb nach 2 Sekunden ab, verbindet sich neu und versucht es noch einmal; Sentry erhält den Grund. Nur der Import läuft ohne Frist, weil er bei vielen Spielen länger dauert.
+Seiten lesen über `useSaved` (`src/features/use-saved.ts`), Schreibvorgänge laufen über `access` (`src/data/db.ts`). Telefone kappen die Verbindung zur Datenbank im Hintergrund. `liveQuery` verschluckt die daraus folgenden Fehler, und die Seite bliebe leer. `access` bricht deshalb nach 2 Sekunden ab, verbindet sich neu und versucht es noch einmal; Sentry erhält den Grund. Nur Import und Umbenennen laufen ohne Frist, weil sie bei vielen Spielen länger dauern.
 
 Es gibt zwei Arten von Migrationen: Dexie-Versionen für Tabellen und Indizes (`src/data/db.ts`) und `schemaVersion` für den Inhalt (`src/core/migrations.ts`). Letztere laufen beim Lesen und beim Import.
 
 ## Backup
 
-Die Datei enthält `format`, `formatVersion`, `exportedAt` und alle Sessions samt eigener Schema- und Regelversion. Der Import prüft Grösse, JSON, Hülle und Spieldaten, zeigt eine Vorschau und schreibt in einer Transaktion.
+Die Datei enthält `format`, `formatVersion`, `exportedAt`, die Namen der Spielerverwaltung und alle Sessions samt eigener Schema- und Regelversion. Dateien der Version 1 kennen die Namen nicht; der Import nimmt sie aus den Spielen. Der Import prüft Grösse, JSON, Hülle und Spieldaten, zeigt eine Vorschau und schreibt in einer Transaktion.
 
 - Zusammenführen überschreibt nie: Gleiche Spiele werden übersprungen, abweichende Fassungen derselben ID als Kopie angelegt oder auf Wunsch ausgelassen.
 - Ersetzen verlangt eine zweite Bestätigung.
@@ -69,7 +80,7 @@ GitHub Pages liefert die App unter `/boardgame-counter/` aus. Pfade im Code gehe
 
 `src/sentry.ts` meldet Fehler an das Projekt `boardgame-counter` der Sentry-Organisation `personal-hak`: Abstürze, unbehandelte Fehler und gescheiterte Schreibvorgänge. Eigene Meldungen wie «Das Spiel ist beendet.» und ein voller Speicher werden nicht gemeldet. Fehler ohne Netz warten in der IndexedDB `sentry-offline`.
 
-Aktiv ist Sentry nur im Build für GitHub Pages; Adresse und Version (Commit) setzt `.github/workflows/pages.yml`. Klicks werden nicht aufgezeichnet, weil die Beschriftungen Spielernamen enthalten. Fehlertexte dürfen darum ebenfalls keine Namen enthalten.
+Aktiv ist Sentry nur im Build für GitHub Pages; Adresse und Commit setzt `.github/workflows/pages.yml`; die Version kommt aus `package.json`. Klicks werden nicht aufgezeichnet, weil die Beschriftungen Spielernamen enthalten. Fehlertexte dürfen darum ebenfalls keine Namen enthalten.
 
 `build:pages` veröffentlicht die Source Maps mit. Sentry lädt sie von der Website, deshalb braucht es kein Token.
 

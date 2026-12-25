@@ -111,6 +111,15 @@ Das Regelheft nennt keine Kartenzahl für Zusatzrunden. Der Tisch gibt sie ein (
 
 Rascal-Wertung, Beute (Loot), Krake, Weisser Wal, Piratenfähigkeiten, andere Kartenzahlen, und Erweiterungen.
 
+## Anderes Spiel: `free-points.v1`
+
+Für Spiele ohne eigenes Modul. Die App kennt keine Regel dazu und prüft nur die Form der Eingabe.
+
+- 2 bis 20 Spieler, je Runde eine ganze Zahl von −99 999 bis 99 999. Ein leeres Feld zählt 0.
+- Beim Spielstart wählt der Tisch, ob die meisten oder die wenigsten Punkte gewinnen.
+- Das Spiel endet erst, wenn der Tisch es beendet. Das gilt als reguläres Ende, nicht als vorzeitiges.
+- Gleiche Punkte an der Spitze sind ein Gleichstand.
+
 ## Wizard: `amigo-3.0.v1`
 
 Quellen:

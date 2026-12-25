@@ -143,7 +143,7 @@ test('Skull King fragt einmal nach den Karten; eine neue Wahl gilt nur für kün
   await expectTotals(page, { Eva: '70', Finn: '10' })
 
   await page.goto('/einstellungen')
-  await page.getByRole('link', { name: /^Spiele/ }).click()
+  await page.getByRole('link', { name: /^Spiele / }).click()
   await expect(page.getByRole('radio', { name: 'Bis 13' })).toBeChecked()
   await page.getByRole('radio', { name: 'Bis 14' }).check()
   await page.reload()

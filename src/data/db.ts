@@ -1,6 +1,6 @@
 import { captureException } from '@sentry/react'
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
-import type { Session } from '../core/session'
+import { nameKey, type Session } from '../core/session'
 
 export interface UndoEntry {
   id: number
@@ -18,10 +18,18 @@ export interface Draft {
   value: unknown
 }
 
+/** Eintrag der Spielerverwaltung. Die Spiele speichern ihre Namen selbst und gehören über den Namen dazu. */
+export interface KnownPlayer {
+  /** nameKey des Namens. */
+  key: string
+  name: string
+}
+
 export const db = new Dexie('board-game-counter') as Dexie & {
   sessions: EntityTable<Session, 'id'>
   undo: EntityTable<UndoEntry, 'id'>
   drafts: EntityTable<Draft, 'sessionId'>
+  players: EntityTable<KnownPlayer, 'key'>
 }
 
 // Eine veröffentlichte Version nie ändern: Neue Tabellen oder Indizes brauchen version(n + 1).
@@ -30,6 +38,13 @@ db.version(1).stores({
   undo: '++id, sessionId',
   drafts: 'sessionId',
 })
+db.version(2)
+  .stores({ players: 'key' })
+  .upgrade(async (transaction) => {
+    const sessions = await transaction.table<Session>('sessions').toArray()
+    const names = sessions.flatMap((session) => session.players.map((player) => player.name))
+    await transaction.table<KnownPlayer>('players').bulkPut(names.map((name) => ({ key: nameKey(name), name })))
+  })
 
 /** Länger braucht selbst ein langsames Telefon nicht für ein einzelnes Spiel. */
 const PATIENCE_MS = 2000

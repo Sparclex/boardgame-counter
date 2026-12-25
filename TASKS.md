@@ -26,20 +26,21 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M22 Sentry meldet Fehler der veröffentlichten App, ohne Spielernamen und auch nach einem Spiel ohne Netz
 - [x] M23 Leere Seite und blockiertes «Runde speichern» behoben, wenn die Datenbank nicht antwortet; Ursache auf dem Telefon noch über Sentry zu bestätigen
 - [x] M24 Spielauswahl mit Suche, Galerie und Liste; Verlauf nach Spiel und Spieler filterbar; Spieleinstellungen als Untermenü; Skull King beginnt bei 0
+- [x] M25 Version 0.2.0: Namen in der Galerie, «Sieger» statt «Zuerst» bei Tichu, frei benanntes Spiel, Spielerverwaltung, Statistik, Versionsnummer in den Einstellungen und `CHANGELOG.md`
 
 **Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Die App liegt unter https://sparclex.github.io/boardgame-counter/. Weitere Pushes und Deployments brauchen eine Freigabe.
 
 ## Testnachweis
 
-25.12.2026, Node 26.15, alle Prüfungen mit dem Stand von M24, ohne aktives Sentry. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
+25.12.2026, Node 26.15, alle Prüfungen mit dem Stand von M25, ohne aktives Sentry. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
 
 | Prüfung | Ergebnis |
 | --- | --- |
 | Format, Lint, Typen, Build | ohne Fehler |
-| Unit-Tests | 131 von 131 bestanden |
-| E2E gegen den Release-Build mit Netlify-Headern | 72 von 72 bestanden (Chromium und WebKit) |
+| Unit-Tests | 146 von 146 bestanden |
+| E2E gegen den Release-Build mit Netlify-Headern | 74 von 74 bestanden (Chromium und WebKit); zwei davon erst nach einer Anpassung ihrer Auswahl, einzeln wiederholt |
 | Gegenprobe durch `tests/simulator.ts` | 3600 Skull-King-Partien (Karten bis 14 zu 2 bis 8, Karten bis 13 zu 2 bis 6), 2400 Wizard-Partien (zu 3 bis 6, mit und ohne Sonderkarten) und 20 000 Tichu-Runden ohne Abweichung; zusätzlich 6 Partien über die Oberfläche |
-| Absichtlich eingebaute Fehler | 21 von den Unit-Tests (davon 7 für Wizard), 13 von den E2E-Tests erkannt |
+| Absichtlich eingebaute Fehler | 33 von den Unit-Tests (davon 12 für M25), 13 von den E2E-Tests erkannt |
 
 Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte sind nicht geprüft.
 

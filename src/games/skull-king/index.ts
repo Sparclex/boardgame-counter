@@ -24,6 +24,7 @@ export const skullKing: GameDefinition<rules.SkullKingConfig, rules.SkullKingRou
   validateRound: rules.validateRound,
   getParties: rules.getParties,
   scoreRound: rules.scoreRound,
+  getPredictions: rules.getPredictions,
   calculateTotals: rules.calculateTotals,
   getGameStatus: rules.getGameStatus,
   inlineEntry: false,

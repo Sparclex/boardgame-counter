@@ -1,4 +1,4 @@
-import { BidTable, type BidTableRow } from '../../components/bid-table'
+import { ScoreTable, type ScoreTableRow } from '../../components/score-table'
 import type { ScoreboardProps } from '../../core/game'
 import {
   calculateTotals,
@@ -12,12 +12,12 @@ import {
 
 export function Scoreboard(props: ScoreboardProps<WizardConfig, WizardRound>) {
   const { config, players, rounds, totals, onEditRound } = props
-  const rows = Array.from({ length: totalRounds(players.length) }, (_, index): BidTableRow => {
+  const rows = Array.from({ length: totalRounds(players.length) }, (_, index): ScoreTableRow => {
     const round = rounds[index]
     if (!round) return { cards: cardsIn(index) }
     const cells = Object.entries(round.results).map(([id, result]) => [
       id,
-      { bid: finalBid(result), tricksWon: result.tricksWon, points: scoreResult(result) },
+      { tricks: { won: result.tricksWon, bid: finalBid(result) }, points: scoreResult(result) },
     ])
     return {
       cards: cardsIn(index),
@@ -27,5 +27,13 @@ export function Scoreboard(props: ScoreboardProps<WizardConfig, WizardRound>) {
       },
     }
   })
-  return <BidTable players={players} totals={totals} rows={rows} onEditRound={onEditRound} />
+  return (
+    <ScoreTable
+      players={players}
+      totals={totals}
+      rows={rows}
+      note="Klein: Stiche/Ansage und Rundenpunkte"
+      onEditRound={onEditRound}
+    />
+  )
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sumRounds, type GameContext, type GameStatus, type Party, type Scores } from '../../core/game'
+import { sumRounds, type GameContext, type GameStatus, type Party, type Prediction, type Scores } from '../../core/game'
 import type { Player } from '../../core/session'
 
 // Regeln, Quelle und Beispielrechnungen: docs/RULES.md
@@ -40,6 +40,8 @@ type Context = GameContext<TichuConfig>
 
 const CALL_POINTS: Record<Call, number> = { none: 0, small: 100, grand: 200 }
 
+export const CALL_LABELS = { small: 'Tichu', grand: 'Grosses Tichu' }
+
 export function createInitialConfig(players: Player[]): TichuConfig {
   const [a1, a2, b1, b2] = players
   if (!a1 || !a2 || !b1 || !b2 || players.length !== 4) throw new Error('Tichu braucht genau 4 Spieler.')
@@ -67,11 +69,21 @@ export function validateRound(round: TichuRound, _roundIndex: number, { players 
 
 export function getParties({ config, players }: Context): Party[] {
   const name = (id: string) => players.find((player) => player.id === id)?.name ?? '?'
-  return (['A', 'B'] as const).map((team) => ({ id: team, label: config.teams[team].map(name).join(' & ') }))
+  return (['A', 'B'] as const).map((team) => ({
+    id: team,
+    label: config.teams[team].map(name).join(' & '),
+    playerIds: config.teams[team],
+  }))
 }
 
 export function teamOf(playerId: string, config: TichuConfig): TeamId {
   return config.teams.A.includes(playerId) ? 'A' : 'B'
+}
+
+export function getPredictions({ calls, firstOut }: TichuRound): Prediction[] {
+  return Object.entries(calls).flatMap(([playerId, call]) =>
+    call === 'none' ? [] : [{ playerId, label: CALL_LABELS[call], met: playerId === firstOut }],
+  )
 }
 
 export function scoreRound(round: TichuRound, _roundIndex: number, { config }: Context): Record<TeamId, number> {

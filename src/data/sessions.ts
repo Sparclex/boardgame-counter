@@ -1,8 +1,8 @@
-import { planImport } from '../core/backup'
+import { planImport, type Backup } from '../core/backup'
 import type { RegisteredGame } from '../core/game'
 import { migrateSession } from '../core/migrations'
 import { openSession, type OpenedSession } from '../core/open-session'
-import { SCHEMA_VERSION, sessionSchema, type Player, type Session } from '../core/session'
+import { SCHEMA_VERSION, nameKey, sessionSchema, type Player, type Session } from '../core/session'
 import { registry } from '../games/registry'
 import { access, db, type UndoEntry } from './db'
 
@@ -35,8 +35,58 @@ export async function createSession(game: RegisteredGame, players: Player[], con
     rounds: [],
   } satisfies Session)
   requirePlayable(session)
-  await access('rw', () => db.sessions.add(session))
+  await access('rw', async () => {
+    await db.sessions.add(session)
+    await rememberPlayers(players.map((player) => player.name))
+  })
   return session.id
+}
+
+/**
+ * Nimmt neue Namen in die Spielerverwaltung auf. Nur als letzter Schritt einer Transaktion: Danach schliesst sie der
+ * Browser.
+ */
+export async function rememberPlayers(names: string[]): Promise<void> {
+  const known = new Set(await db.players.toCollection().primaryKeys())
+  const added = names.map((name) => ({ key: nameKey(name), name: name.trim() })).filter(({ key }) => !known.has(key))
+  await db.players.bulkPut(added)
+}
+
+/**
+ * Benennt jemanden in der Spielerverwaltung und in allen Spielen um. Gibt es den neuen Namen schon, gehören die
+ * Spiele danach derselben Person, in der vorhandenen Schreibweise; das verlangt `merge`. Ohne Frist wie der Import,
+ * weil es alle Spiele betrifft.
+ */
+export function renamePlayer(from: string, to: string, merge: boolean): Promise<void> {
+  const oldKey = nameKey(from)
+  const newKey = nameKey(to)
+  return db.transaction('rw', db.sessions, db.players, async () => {
+    if (!(await db.players.get(oldKey))) throw new Error('Diese Person gibt es nicht mehr.')
+    const sessions = await listSessions()
+    let name = to.trim()
+    const plays = (session: Session, key: string) => session.players.some((player) => nameKey(player.name) === key)
+    if (newKey !== oldKey) {
+      const taken =
+        (await db.players.get(newKey)) ??
+        sessions.flatMap((session) => session.players).find((player) => nameKey(player.name) === newKey)
+      if (taken && !merge) throw new Error('Diesen Namen gibt es schon.')
+      name = taken?.name ?? name
+      if (sessions.some((session) => plays(session, oldKey) && plays(session, newKey))) {
+        throw new Error('Die beiden haben im selben Spiel gespielt und sind darum nicht dieselbe Person.')
+      }
+    }
+    const changed = sessions
+      .filter((session) => plays(session, oldKey) || plays(session, newKey))
+      .map((session) => ({
+        ...session,
+        players: session.players.map((player) =>
+          [oldKey, newKey].includes(nameKey(player.name)) ? { ...player, name } : player,
+        ),
+      }))
+    await db.sessions.bulkPut(changed)
+    await db.players.delete(oldKey)
+    await db.players.put({ key: newKey, name })
+  })
 }
 
 function requirePlayable(session: Session): OpenedSession {
@@ -134,12 +184,16 @@ export async function saveDraft(sessionId: string, roundIndex: number, value: un
 /** copy und skip gelten für Spiele, die es lokal mit anderem Inhalt schon gibt. */
 export type ImportMode = 'copy' | 'skip' | 'replace'
 
-/** Schreibt alles oder nichts. `sessions` stammt aus parseBackup und ist geprüft. */
-export function importSessions(sessions: Session[], mode: ImportMode): Promise<void> {
-  return db.transaction('rw', db.sessions, db.undo, db.drafts, async () => {
+/** Schreibt alles oder nichts. Das Backup stammt aus parseBackup und ist geprüft. */
+export function importBackup(
+  { sessions, players }: Pick<Backup, 'sessions' | 'players'>,
+  mode: ImportMode,
+): Promise<void> {
+  return db.transaction('rw', db.tables, async () => {
     if (mode === 'replace') {
-      await Promise.all([db.sessions.clear(), db.undo.clear(), db.drafts.clear()])
+      await Promise.all(db.tables.map((table) => table.clear()))
       await db.sessions.bulkAdd(sessions)
+      await rememberPlayers(players)
       return
     }
     const plan = planImport(await listSessions(), sessions)
@@ -147,5 +201,6 @@ export function importSessions(sessions: Session[], mode: ImportMode): Promise<v
     if (mode === 'copy') {
       await db.sessions.bulkAdd(plan.conflicting.map((session) => ({ ...session, id: crypto.randomUUID() })))
     }
+    await rememberPlayers(players)
   })
 }

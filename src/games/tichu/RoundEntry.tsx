@@ -51,7 +51,7 @@ function initialDraft({ round, draft, players }: Props): Draft {
 }
 
 function toRound({ calls, firstOut, kind, teamACardPoints }: Draft): TichuRound | string {
-  if (firstOut === null) return 'Wer war zuerst fertig?'
+  if (firstOut === null) return 'Bitte den Sieger der Runde wählen.'
   if (kind === 'double') return { kind, calls, firstOut }
   if (teamACardPoints === null) return 'Bitte die Kartenpunkte eingeben.'
   return { kind, calls, firstOut, teamACardPoints }
@@ -120,11 +120,11 @@ export function RoundEntry(props: Props) {
               <Toggle
                 variant="outline"
                 className={TOGGLE}
-                aria-label={`${player.name}: Zuerst`}
+                aria-label={`${player.name}: Sieger`}
                 pressed={draft.firstOut === player.id}
                 onPressedChange={() => update({ firstOut: player.id })}
               >
-                Zuerst
+                Sieger
               </Toggle>
             </li>
           )

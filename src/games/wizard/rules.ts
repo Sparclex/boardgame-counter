@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sumRounds, type GameContext, type GameStatus, type Party, type Scores } from '../../core/game'
+import { sumRounds, type GameContext, type GameStatus, type Party, type Prediction, type Scores } from '../../core/game'
 
 // Regeln, Quelle und Beispielrechnungen: docs/RULES.md
 
@@ -91,7 +91,15 @@ export function validateRound(round: WizardRound, roundIndex: number, { config, 
 }
 
 export function getParties({ players }: Context): Party[] {
-  return players.map((player) => ({ id: player.id, label: player.name }))
+  return players.map((player) => ({ id: player.id, label: player.name, playerIds: [player.id] }))
+}
+
+export function getPredictions({ results }: WizardRound): Prediction[] {
+  return Object.entries(results).map(([playerId, result]) => ({
+    playerId,
+    label: 'Ansagen',
+    met: finalBid(result) === result.tricksWon,
+  }))
 }
 
 export function scoreRound(round: WizardRound): Scores {

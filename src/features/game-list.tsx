@@ -52,8 +52,9 @@ export function GameList({ replace = false }: { replace?: boolean }) {
                 </Card>
               ) : (
                 <Card className="active:bg-muted">
-                  <CardContent>
-                    <img src={game.cover} alt={game.name} className="aspect-3/4 w-full object-contain" />
+                  <CardContent className="grid gap-2">
+                    <img src={game.cover} alt="" className="aspect-3/4 w-full object-contain" />
+                    <span className="text-center text-lg leading-tight font-bold">{game.name}</span>
                   </CardContent>
                 </Card>
               )}

@@ -54,7 +54,7 @@ interface PlayableSessionProps {
 }
 
 function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
-  const { session, game, context, totals, gameStatus, roundsAfterEnd } = opened
+  const { session, game, group, context, totals, gameStatus, roundsAfterEnd } = opened
   const navigate = useNavigate()
   const { run, error } = useAction()
   const finished = session.status === 'finished'
@@ -92,7 +92,7 @@ function PlayableSession({ opened, lastChange, draft }: PlayableSessionProps) {
   )
 
   return (
-    <Page title={game.name} back="/">
+    <Page title={group.title} back="/">
       {finished && <Result opened={opened} />}
       {!finished && gameStatus.state === 'active' && gameStatus.notice && (
         <Alert role="status">

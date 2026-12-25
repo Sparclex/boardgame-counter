@@ -9,6 +9,11 @@ export const playerSchema = z.strictObject({
 })
 export type Player = z.infer<typeof playerSchema>
 
+/** Gleiche Namen meinen dieselbe Person oder dasselbe Spiel; Gross- und Kleinschreibung zählt nicht. */
+export function nameKey(name: string): string {
+  return name.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('de')
+}
+
 /** Gemeinsame Hülle. `config` und `rounds` prüft erst das Spielmodul (siehe openSession). */
 export const sessionSchema = z.strictObject({
   id: z.string().min(1).max(100),

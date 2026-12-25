@@ -9,16 +9,19 @@ import { Choice } from '../components/choice'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { Problems } from '../components/problems'
 import { BackupError, MAX_BACKUP_BYTES, createBackup, parseBackup, planImport, type Backup } from '../core/backup'
-import { openSession } from '../core/open-session'
+import { groupOf, openSession } from '../core/open-session'
 import type { Session } from '../core/session'
-import { importSessions, listSessions, type ImportMode } from '../data/sessions'
+import { listPlayers } from '../data/players'
+import { importBackup, listSessions, type ImportMode } from '../data/sessions'
 import { registry } from '../games/registry'
+import { version } from '../../package.json'
 import { formatDate } from './session-text'
 import { useAction } from './use-action'
 import { useSaved } from './use-saved'
 
 export function SettingsPage() {
-  const sessions = useSaved(listSessions)
+  const saved = useSaved(() => Promise.all([listSessions(), listPlayers()]))
+  const [sessions, players] = saved ?? []
   const [backup, setBackup] = useState<Backup | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -45,7 +48,7 @@ export function SettingsPage() {
 
   async function runImport(mode: ImportMode) {
     if (!backup) return
-    if (await run(() => importSessions(backup.sessions, mode))) {
+    if (await run(() => importBackup(backup, mode))) {
       setBackup(null)
       setMessage('Import abgeschlossen.')
     }
@@ -53,30 +56,30 @@ export function SettingsPage() {
 
   return (
     <Page title="Einstellungen" back="/">
-      <Link to="/einstellungen/spiele" className="block rounded-xl">
-        <Card className="active:bg-muted">
-          <CardContent className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block text-lg font-semibold">Spiele</span>{' '}
-              <span className="text-muted-foreground">
-                {registry.catalog.flatMap((game) => (game.edition ? game.name : [])).join(', ')}
-              </span>
-            </span>
-            <ChevronRight className="size-6 shrink-0" />
-          </CardContent>
-        </Card>
-      </Link>
+      <Submenu to="/einstellungen/spieler" title="Spieler" detail="Hinzufügen, umbenennen, entfernen" />
+      <Submenu
+        to="/einstellungen/spiele"
+        title="Spiele"
+        detail={registry.catalog.flatMap((game) => (game.edition ? game.name : [])).join(', ')}
+      />
 
       <Card>
         <CardHeader>
           <h2 className="text-lg font-semibold">Backup exportieren</h2>
         </CardHeader>
         <CardContent className="grid gap-3">
-          <p className="text-muted-foreground">Ohne angefangene Runden.</p>
+          <p className="text-muted-foreground">Mit Spielerliste, ohne angefangene Runden.</p>
           <Button
             variant="outline"
-            disabled={!sessions || sessions.length === 0}
-            onClick={() => sessions && downloadBackup(sessions)}
+            disabled={!sessions || !players || sessions.length + players.length === 0}
+            onClick={() =>
+              sessions &&
+              players &&
+              downloadBackup(
+                sessions,
+                players.map((player) => player.name),
+              )
+            }
           >
             {sessions?.length ?? 0} {sessions?.length === 1 ? 'Spiel' : 'Spiele'} exportieren
           </Button>
@@ -110,7 +113,25 @@ export function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <p className="pb-4 text-center text-sm text-muted-foreground">Version {version}</p>
     </Page>
+  )
+}
+
+function Submenu({ to, title, detail }: { to: string; title: string; detail: string }) {
+  return (
+    <Link to={to} className="block rounded-xl">
+      <Card className="active:bg-muted">
+        <CardContent className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block text-lg font-semibold">{title}</span>{' '}
+            <span className="text-muted-foreground">{detail}</span>
+          </span>
+          <ChevronRight className="size-6 shrink-0" />
+        </CardContent>
+      </Card>
+    </Link>
   )
 }
 
@@ -126,8 +147,8 @@ function ImportPreview({ backup, existing, onImport }: ImportPreviewProps) {
   const results = backup.sessions.map((session) => openSession(session, registry))
   const archived = results.filter((result) => result.kind === 'unsupported').length
   const byGame = new Map<string, number>()
-  for (const result of results) {
-    const name = result.kind === 'ok' ? result.game.name : result.session.gameId
+  for (const { session } of results) {
+    const name = groupOf(session, registry).title
     byGame.set(name, (byGame.get(name) ?? 0) + 1)
   }
 
@@ -164,7 +185,7 @@ function ImportPreview({ backup, existing, onImport }: ImportPreviewProps) {
       <ConfirmDialog
         trigger={<Button variant="destructive">Alles ersetzen</Button>}
         title="Alle Spiele ersetzen?"
-        description={`${existing.length} gespeicherte Spiele werden gelöscht und durch ${backup.sessions.length} aus dem Backup ersetzt. Das lässt sich nicht rückgängig machen.`}
+        description={`${existing.length} gespeicherte Spiele werden gelöscht und durch ${backup.sessions.length} aus dem Backup ersetzt, ebenso die Spielerliste. Das lässt sich nicht rückgängig machen.`}
         confirmLabel="Löschen und ersetzen"
         onConfirm={() => onImport('replace')}
       />
@@ -172,9 +193,11 @@ function ImportPreview({ backup, existing, onImport }: ImportPreviewProps) {
   )
 }
 
-function downloadBackup(sessions: Session[]) {
+function downloadBackup(sessions: Session[], players: string[]) {
   const exportedAt = new Date().toISOString()
-  const url = URL.createObjectURL(new Blob([createBackup(sessions, exportedAt)], { type: 'application/json' }))
+  const url = URL.createObjectURL(
+    new Blob([createBackup({ exportedAt, sessions, players })], { type: 'application/json' }),
+  )
   const link = document.createElement('a')
   link.href = url
   link.download = `punktezaehler-${exportedAt.slice(0, 10)}.json`

@@ -11,6 +11,7 @@ export interface GameContext<Config> {
 export interface Party {
   id: string
   label: string
+  playerIds: string[]
 }
 
 /** Punkte je Party-ID. */
@@ -19,6 +20,13 @@ export type Scores = Record<string, number>
 /** `finished` ohne `winnerId` ist ein Gleichstand. */
 export type GameStatus = { state: 'active'; notice?: string } | { state: 'finished'; winnerId?: string }
 
+/** Vorhersage eines Spielers in einer Runde, für die Trefferquote in der Statistik. */
+export interface Prediction {
+  playerId: string
+  label: string
+  met: boolean
+}
+
 /** Ausgabe des Spiels am Tisch. Die Antwort gilt für alle künftigen Spiele. */
 export interface EditionQuestion {
   question: string
@@ -26,6 +34,8 @@ export interface EditionQuestion {
 }
 
 export interface SetupProps<Config> {
+  /** Namen aus der Spielerverwaltung, zuletzt gespielte zuerst. */
+  knownPlayers: string[]
   /** Gewählte Option, falls das Spiel `edition` setzt. */
   edition?: string
   onCreate: (players: Player[], config: Config) => void
@@ -68,6 +78,13 @@ export interface GameDefinition<Config, Round> {
   scoreRound: (round: Round, roundIndex: number, context: GameContext<Config>) => Scores
   calculateTotals: (rounds: Round[], context: GameContext<Config>) => Scores
   getGameStatus: (rounds: Round[], context: GameContext<Config>) => GameStatus
+  /** Name eines einzelnen Spiels, falls ihn der Tisch eingibt. */
+  titleOf?: (config: Config) => string
+  /** Die tiefste Punktzahl gewinnt. */
+  lowestWins?: (config: Config) => boolean
+  /** Das Spiel kennt kein eigenes Ende: Wer es beendet, erhält ein gültiges Resultat. */
+  endsManually?: boolean
+  getPredictions?: (round: Round) => Prediction[]
   /** Zeigt die Eingabe der laufenden Runde direkt auf der Punktetafel statt auf einer eigenen Seite. */
   inlineEntry: boolean
   Setup: ComponentType<SetupProps<Config>>

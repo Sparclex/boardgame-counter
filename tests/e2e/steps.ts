@@ -57,7 +57,7 @@ export async function enterTichu(page: Page, { firstOut, calls = {}, cards }: Ti
     if (call === 'Keine') continue
     await page.getByRole('button', { name: `${player}: ${call}`, exact: true }).click()
   }
-  await page.getByRole('button', { name: `${firstOut}: Zuerst`, exact: true }).click()
+  await page.getByRole('button', { name: `${firstOut}: Sieger`, exact: true }).click()
   if (cards === undefined) await page.getByRole('radio', { name: 'Doppelsieg' }).check()
   else await page.getByRole('slider').fill(String(cards))
 }

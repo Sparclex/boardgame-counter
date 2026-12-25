@@ -4,7 +4,7 @@ test('Spielauswahl: Suche und gemerkte Ansicht', async ({ page }) => {
   await page.goto('/neu')
   const games = page.getByRole('list', { name: 'Neues Spiel' }).getByRole('link')
   const search = page.getByRole('searchbox', { name: 'Spiel suchen' })
-  await expect(games).toHaveCount(3)
+  await expect(games).toHaveText(['Tichu', 'Skull King', 'Wizard', 'Anderes Spiel'])
   await expect(page.getByRole('button', { name: 'Galerie' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('button', { name: 'Liste' }).click()

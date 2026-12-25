@@ -3,9 +3,7 @@ import { Pencil } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent } from '../../components/ui/card'
 import type { ScoreboardProps } from '../../core/game'
-import { calculateTotals, getParties, scoreRound, type TichuConfig, type TichuRound } from './rules'
-
-const CALL_LABELS = { small: 'Tichu', grand: 'Grosses Tichu' }
+import { CALL_LABELS, calculateTotals, getParties, scoreRound, type TichuConfig, type TichuRound } from './rules'
 
 export function Scoreboard(props: ScoreboardProps<TichuConfig, TichuRound>) {
   const { config, players, rounds, totals, currentRound, onEditRound } = props

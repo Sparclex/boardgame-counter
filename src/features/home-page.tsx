@@ -1,4 +1,4 @@
-import { Plus, Settings } from 'lucide-react'
+import { ChartNoAxesColumn, Plus, Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import { ActionBar } from '../components/action-bar'
 import { Page } from '../components/page'
@@ -20,13 +20,18 @@ export function HomePage() {
     <Page
       title="Punktezähler"
       action={
-        <Link
-          to="/einstellungen"
-          aria-label="Einstellungen"
-          className={buttonVariants({ variant: 'ghost', size: 'icon', className: '-mr-3' })}
-        >
-          <Settings className="size-6" />
-        </Link>
+        <div className="-mr-3 flex">
+          <Link to="/statistik" aria-label="Statistik" className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
+            <ChartNoAxesColumn className="size-6" />
+          </Link>
+          <Link
+            to="/einstellungen"
+            aria-label="Einstellungen"
+            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+          >
+            <Settings className="size-6" />
+          </Link>
+        </div>
       }
     >
       {sessions.length === 0 && <GameList />}

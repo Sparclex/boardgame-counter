@@ -24,6 +24,7 @@ export const wizard: GameDefinition<rules.WizardConfig, rules.WizardRound> = {
   validateRound: rules.validateRound,
   getParties: rules.getParties,
   scoreRound: rules.scoreRound,
+  getPredictions: rules.getPredictions,
   calculateTotals: rules.calculateTotals,
   getGameStatus: rules.getGameStatus,
   inlineEntry: false,

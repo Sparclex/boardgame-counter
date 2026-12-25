@@ -5,29 +5,31 @@ import { formatDelta, formatPoints } from './format'
 import { Button } from './ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
 
-export interface BidTableCell {
-  bid: number
-  tricksWon: number
+export interface ScoreTableCell {
   points: number
+  /** Nur in Spielen, in denen jeder seine Stiche ansagt. */
+  tricks?: { won: number; bid: number }
   /** In `points` enthalten. */
   bonus?: number
 }
 
-export interface BidTableRow {
+export interface ScoreTableRow {
   cards?: number
   /** Ergebnis und Zwischenstand je Spieler-ID; fehlt bei Runden, die noch nicht gespielt sind. */
-  played?: { cells: Record<string, BidTableCell>; running: Scores }
+  played?: { cells: Record<string, ScoreTableCell>; running: Scores }
 }
 
-interface BidTableProps {
+interface ScoreTableProps {
   players: Player[]
   totals: Scores
-  rows: BidTableRow[]
+  rows: ScoreTableRow[]
+  /** Erklärung unter der Tafel. */
+  note: string
   onEditRound: (roundIndex: number) => void
 }
 
-/** Punktetafel für Spiele, in denen jeder seine Stiche ansagt: eine Zeile je Runde. */
-export function BidTable({ players, totals, rows, onEditRound }: BidTableProps) {
+/** Punktetafel für Spiele mit Einzelwertung: eine Zeile je Runde. */
+export function ScoreTable({ players, totals, rows, note, onEditRound }: ScoreTableProps) {
   return (
     <div>
       <Table
@@ -78,7 +80,7 @@ export function BidTable({ players, totals, rows, onEditRound }: BidTableProps) 
                     <span aria-hidden className="flex items-center justify-center gap-1 text-lg font-bold">
                       {index + 1} <Pencil className="size-4" />
                     </span>
-                    <span className="block text-xs text-muted-foreground">{cards} Kart.</span>
+                    {cards !== undefined && <span className="block text-xs text-muted-foreground">{cards} Kart.</span>}
                   </Button>
                 ) : (
                   <span className="block py-1 text-muted-foreground">
@@ -94,9 +96,11 @@ export function BidTable({ players, totals, rows, onEditRound }: BidTableProps) 
                   <TableCell key={player.id} className="border-b border-border px-2 py-1">
                     <span className="block text-lg font-bold">{formatPoints(played.running[player.id] ?? 0)}</span>
                     <span className="block text-sm whitespace-nowrap text-muted-foreground">
-                      <span title="Stiche / Ansage">
-                        {cell.tricksWon}/{cell.bid}
-                      </span>{' '}
+                      {cell.tricks && (
+                        <span title="Stiche / Ansage">
+                          {cell.tricks.won}/{cell.tricks.bid}{' '}
+                        </span>
+                      )}
                       {formatDelta(cell.points)}
                     </span>
                     {cell.bonus !== undefined && cell.bonus > 0 && (
@@ -109,7 +113,7 @@ export function BidTable({ players, totals, rows, onEditRound }: BidTableProps) 
           ))}
         </TableBody>
       </Table>
-      <p className="py-2 text-sm text-muted-foreground">Klein: Stiche/Ansage und Rundenpunkte</p>
+      <p className="py-2 text-sm text-muted-foreground">{note}</p>
     </div>
   )
 }
