@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { ErrorBoundary } from './features/error-boundary'
+import { GameSettingsPage } from './features/game-settings-page'
 import { HomePage } from './features/home-page'
 import { NewGamePage } from './features/new-game-page'
 import { NotFound } from './features/not-found'
@@ -33,6 +34,7 @@ export function App() {
           <Route path="spiel/:sessionId" element={<SessionPage />} />
           <Route path="spiel/:sessionId/runde/:roundNumber" element={<RoundPage />} />
           <Route path="einstellungen" element={<SettingsPage />} />
+          <Route path="einstellungen/spiele" element={<GameSettingsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

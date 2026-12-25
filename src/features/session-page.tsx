@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams } from 'react-router'
 import { formatPoints } from '../components/format'
 import { Page } from '../components/page'
@@ -21,14 +20,16 @@ import {
   undoLastChange,
 } from '../data/sessions'
 import { registry } from '../games/registry'
+import { Loading } from './loading'
 import { NotFound } from './not-found'
 import { RoundForm } from './round-form'
 import { formatDate, resultText } from './session-text'
 import { useAction } from './use-action'
+import { useSaved } from './use-saved'
 
 export function SessionPage() {
   const { sessionId = '' } = useParams()
-  const loaded = useLiveQuery(async () => {
+  const loaded = useSaved(async () => {
     const session = await getSession(sessionId)
     return {
       session,
@@ -36,7 +37,7 @@ export function SessionPage() {
       draft: session && (await getDraft(sessionId, session.rounds.length)),
     }
   }, [sessionId])
-  if (!loaded) return null
+  if (!loaded) return <Loading />
   if (!loaded.session) return <NotFound />
   const opened = openSession(loaded.session, registry)
   if (opened.kind === 'ok') {

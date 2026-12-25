@@ -25,7 +25,7 @@ Ordner:
 Session: `id`, `gameId`, `rulesVersion`, `schemaVersion`, `createdAt`, `updatedAt`, `status`, `players`, `config`, `rounds`. Teamzuordnung nur in Tichu-Konfiguration; Skull King wertet pro Spieler. Kumulierte Punkte werden aus Runden abgeleitet. Rundenkorrekturen lösen vollständige Neuberechnung aus. Spielregel-Version pro Session fixieren, damit Updates alte Resultate nicht stillschweigend verändern.
 
 ## Gemeinsame MVP-Funktionen
-- Spielauswahl (Tichu, Skull King oder Wizard), neue Session, Session fortsetzen, abgeschlossene Sessions und Verlauf.
+- Spielauswahl (Tichu, Skull King oder Wizard) mit Suche, als Galerie oder Liste; neue Session, Session fortsetzen, abgeschlossene Sessions und Verlauf, filterbar nach Spiel und Spieler.
 - Spielername und Spieleinstellungen; spielabhängige Eingabemasken und Punktetafeln.
 - Runde hinzufügen, ändern, letzte Änderung rückgängig, Spiel beenden, Löschung bestätigen.
 - Offline-first, lokale Speicherung nach jeder Aktion, sichtbare Fehlerbehandlung.

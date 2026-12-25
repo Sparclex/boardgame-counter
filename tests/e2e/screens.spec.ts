@@ -61,6 +61,11 @@ for (const { title, colorScheme, viewport } of [
       await checkScreen(page, 'start-leer')
       await page.goto('/neu')
       await checkScreen(page, 'spielauswahl')
+      await page.getByRole('button', { name: 'Liste' }).click()
+      await checkScreen(page, 'spielauswahl-liste')
+      await page.getByRole('searchbox', { name: 'Spiel suchen' }).fill('jass')
+      await expect(page.getByText('Kein Spiel gefunden.')).toBeVisible()
+      await checkScreen(page, 'spielauswahl-ohne-treffer')
       await page.goto('/neu/tichu')
       await checkScreen(page, 'tichu-setup')
       await startGame(page, 'Tichu', [LONG, 'Ben', 'Cleo', 'Dan'])
@@ -83,7 +88,8 @@ for (const { title, colorScheme, viewport } of [
       await enterTricks(page, { [LONG]: 1, Finn: 0 })
       await page.getByText(`Bonus ${LONG}`).click()
       await checkScreen(page, 'skull-king-stiche-bis-13')
-      await page.goto('/einstellungen')
+      await page.goto('/einstellungen/spiele')
+      await checkScreen(page, 'einstellungen-spiele')
       await page.getByRole('radio', { name: 'Bis 14' }).check()
 
       const names = [LONG, 'Finn', 'Gina', 'Hugo', 'Ida', 'Jan', 'Kim', 'Leo']
@@ -128,6 +134,11 @@ for (const { title, colorScheme, viewport } of [
       await page.goto('/')
       await expect(page.getByRole('region', { name: 'Verlauf' }).getByRole('listitem')).toHaveCount(3)
       await checkScreen(page, 'start-voll')
+      await page.getByRole('searchbox', { name: 'Spieler suchen' }).fill('niemand')
+      await page
+        .getByRole('button', { name: 'Filter zurücksetzen' })
+        .evaluate((button) => button.scrollIntoView({ block: 'center' }))
+      await checkScreen(page, 'verlauf-ohne-treffer')
       await page.goto('/spiel/sk-gleichstand')
       await expect(page.getByText('Gleichstand an der Spitze')).toBeVisible()
       await checkScreen(page, 'skull-king-gleichstand')

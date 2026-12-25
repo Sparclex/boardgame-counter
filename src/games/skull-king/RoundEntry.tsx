@@ -26,16 +26,20 @@ import {
   type SkullKingRound,
 } from './rules'
 
-const entrySchema = z.object({ bid: z.number().nullable(), tricksWon: z.number().nullable(), bonuses: bonusesSchema })
+/** Zwischenstände früherer Versionen kennen null für «noch nichts eingegeben». */
+const count = z
+  .number()
+  .nullable()
+  .transform((value) => value ?? 0)
+const entrySchema = z.object({ bid: count, tricksWon: count, bonuses: bonusesSchema })
 const draftSchema = z.object({
   phase: z.enum(['bids', 'tricks']),
   cardsDealt: z.number().nullable(),
   entries: z.record(z.string(), entrySchema),
 })
-type Entry = z.infer<typeof entrySchema>
 type Draft = z.infer<typeof draftSchema>
 
-const EMPTY: Entry = { bid: null, tricksWon: null, bonuses: NO_BONUSES }
+const EMPTY: PlayerResult = { bid: 0, tricksWon: 0, bonuses: NO_BONUSES }
 
 type Props = RoundEntryProps<SkullKingConfig, SkullKingRound>
 
@@ -46,12 +50,11 @@ function initialDraft({ round, draft, players, roundIndex }: Props): Draft {
   return { phase: 'bids', cardsDealt: regularCards(roundIndex, players.length) ?? null, entries: {} }
 }
 
-function toResult({ bid, tricksWon, bonuses }: Entry): PlayerResult | null {
-  if (bid === null || tricksWon === null) return null
-  const result = { bid, tricksWon, bonuses }
-  // Bei Nullansage und verfehlter Ansage ist die Bonuseingabe ausgeblendet.
-  return bid > 0 && isBidMet(result) ? result : { ...result, bonuses: NO_BONUSES }
-}
+/** Bei Nullansage und verfehlter Ansage ist die Bonuseingabe ausgeblendet. */
+const hasBonusEntry = (entry: PlayerResult) => entry.bid > 0 && isBidMet(entry)
+
+const toResult = (entry: PlayerResult): PlayerResult =>
+  hasBonusEntry(entry) ? entry : { ...entry, bonuses: NO_BONUSES }
 
 export function RoundEntry(props: Props) {
   const { config, players, roundIndex, onDraftChange, onSave } = props
@@ -65,11 +68,14 @@ export function RoundEntry(props: Props) {
   }, [draft, onDraftChange])
 
   const entryOf = (playerId: string) => draft.entries[playerId] ?? EMPTY
-  const updateEntry = (playerId: string, change: Partial<Entry>) =>
+  function updateEntry(playerId: string, change: Partial<PlayerResult>) {
+    // Sonst sähe ein zweiter Versuch mit demselben Fehler so aus, als täte der Knopf nichts.
+    setProblems([])
     setDraft({ ...draft, entries: { ...draft.entries, [playerId]: { ...entryOf(playerId), ...change } } })
+  }
 
-  const tricks = players.reduce((sum, player) => sum + (entryOf(player.id).tricksWon ?? 0), 0)
-  const bids = players.reduce((sum, player) => sum + (entryOf(player.id).bid ?? 0), 0)
+  const tricks = players.reduce((sum, player) => sum + entryOf(player.id).tricksWon, 0)
+  const bids = players.reduce((sum, player) => sum + entryOf(player.id).bid, 0)
 
   function showPhase(next: Draft['phase']) {
     setProblems([])
@@ -79,24 +85,15 @@ export function RoundEntry(props: Props) {
 
   function confirmBids() {
     if (cardsDealt === null) return setProblems(['Bitte die Kartenzahl wählen.'])
-    const missing = players.filter((player) => entryOf(player.id).bid === null).map((player) => player.name)
-    if (missing.length > 0) return setProblems([`Ansage fehlt: ${missing.join(', ')}`])
-    if (players.some((player) => (entryOf(player.id).bid ?? 0) > cardsDealt)) {
+    if (players.some((player) => entryOf(player.id).bid > cardsDealt)) {
       return setProblems([`Eine Ansage ist höher als ${cardsDealt}.`])
     }
     showPhase('tricks')
   }
 
   function save() {
-    const results: Record<string, PlayerResult> = {}
-    const missing: string[] = []
-    for (const player of players) {
-      const result = toResult(entryOf(player.id))
-      if (result) results[player.id] = result
-      else missing.push(player.name)
-    }
-    if (missing.length > 0) return setProblems([`Stiche fehlen: ${missing.join(', ')}`])
     if (cardsDealt === null) return setProblems(['Bitte die Kartenzahl wählen.'])
+    const results = Object.fromEntries(players.map((player) => [player.id, toResult(entryOf(player.id))]))
     const round = { cardsDealt, results }
     const found = validateRound(round, roundIndex, { config, players })
     setProblems(found)
@@ -150,18 +147,17 @@ export function RoundEntry(props: Props) {
         {players.map((player) => {
           const entry = entryOf(player.id)
           const result = toResult(entry)
-          const bid = entry.bid ?? 0
           return (
             <li key={player.id}>
               <TricksCard
                 name={player.name}
-                bid={bid}
+                bid={entry.bid}
                 tricksWon={entry.tricksWon}
                 max={cardsDealt ?? maxCards(players.length)}
-                points={result && cardsDealt !== null ? scoreResult(result, cardsDealt, config) : null}
+                points={cardsDealt !== null ? scoreResult(result, cardsDealt, config) : null}
                 onChange={(tricksWon) => updateEntry(player.id, { tricksWon })}
               >
-                {result && bid > 0 && isBidMet(result) && (
+                {hasBonusEntry(entry) && (
                   <Collapsible className="mt-2">
                     <CollapsibleTrigger
                       render={

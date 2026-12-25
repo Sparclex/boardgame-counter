@@ -4,7 +4,7 @@ import { migrateSession } from '../core/migrations'
 import { openSession, type OpenedSession } from '../core/open-session'
 import { SCHEMA_VERSION, sessionSchema, type Player, type Session } from '../core/session'
 import { registry } from '../games/registry'
-import { db, type UndoEntry } from './db'
+import { access, db, type UndoEntry } from './db'
 
 const UNDO_LIMIT = 20
 
@@ -35,7 +35,7 @@ export async function createSession(game: RegisteredGame, players: Player[], con
     rounds: [],
   } satisfies Session)
   requirePlayable(session)
-  await db.sessions.add(session)
+  await access('rw', () => db.sessions.add(session))
   return session.id
 }
 
@@ -50,7 +50,7 @@ type Change = { label: string } & ({ rounds: unknown[] } | { status: Session['st
 
 /** Liest, prüft und schreibt in einer Transaktion und merkt sich den vorigen Stand für Undo. */
 function changeSession(id: string, change: (session: Session) => Change): Promise<void> {
-  return db.transaction('rw', db.sessions, db.undo, db.drafts, async () => {
+  return access('rw', async () => {
     const session = await getSession(id)
     if (!session) throw new Error('Dieses Spiel gibt es nicht mehr.')
     const before = requirePlayable(session)
@@ -101,7 +101,7 @@ export function getLastChange(id: string): Promise<UndoEntry | undefined> {
 }
 
 export function undoLastChange(id: string): Promise<void> {
-  return db.transaction('rw', db.sessions, db.undo, async () => {
+  return access('rw', async () => {
     const entry = await getLastChange(id)
     const session = await getSession(id)
     if (!entry || !session) throw new Error('Es gibt nichts rückgängig zu machen.')
@@ -111,7 +111,7 @@ export function undoLastChange(id: string): Promise<void> {
 }
 
 export function deleteSession(id: string): Promise<void> {
-  return db.transaction('rw', db.sessions, db.undo, db.drafts, async () => {
+  return access('rw', async () => {
     await db.sessions.delete(id)
     await db.undo.where('sessionId').equals(id).delete()
     await db.drafts.delete(id)
@@ -124,7 +124,7 @@ export async function getDraft(sessionId: string, roundIndex: number): Promise<u
 }
 
 export async function saveDraft(sessionId: string, roundIndex: number, value: unknown): Promise<void> {
-  await db.transaction('rw', db.sessions, db.drafts, async () => {
+  await access('rw', async () => {
     // Nach dem Eintragen der Runde darf kein verspäteter Zwischenstand liegen bleiben.
     const session = await db.sessions.get(sessionId)
     if (session?.rounds.length === roundIndex) await db.drafts.put({ sessionId, roundIndex, value })

@@ -1,5 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router'
 import { Page } from '../components/page'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader } from '../components/ui/card'
@@ -9,16 +10,15 @@ import { ConfirmDialog } from '../components/confirm-dialog'
 import { Problems } from '../components/problems'
 import { BackupError, MAX_BACKUP_BYTES, createBackup, parseBackup, planImport, type Backup } from '../core/backup'
 import { openSession } from '../core/open-session'
-import type { EditionQuestion, RegisteredGame } from '../core/game'
 import type { Session } from '../core/session'
-import { getEdition, setEdition } from '../data/editions'
 import { importSessions, listSessions, type ImportMode } from '../data/sessions'
 import { registry } from '../games/registry'
 import { formatDate } from './session-text'
 import { useAction } from './use-action'
+import { useSaved } from './use-saved'
 
 export function SettingsPage() {
-  const sessions = useLiveQuery(listSessions)
+  const sessions = useSaved(listSessions)
   const [backup, setBackup] = useState<Backup | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -53,9 +53,19 @@ export function SettingsPage() {
 
   return (
     <Page title="Einstellungen" back="/">
-      {registry.catalog.map(
-        (game) => game.edition && <EditionSetting key={game.id} game={game} edition={game.edition} />,
-      )}
+      <Link to="/einstellungen/spiele" className="block rounded-xl">
+        <Card className="active:bg-muted">
+          <CardContent className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-lg font-semibold">Spiele</span>{' '}
+              <span className="text-muted-foreground">
+                {registry.catalog.flatMap((game) => (game.edition ? game.name : [])).join(', ')}
+              </span>
+            </span>
+            <ChevronRight className="size-6 shrink-0" />
+          </CardContent>
+        </Card>
+      </Link>
 
       <Card>
         <CardHeader>
@@ -101,28 +111,6 @@ export function SettingsPage() {
         </CardContent>
       </Card>
     </Page>
-  )
-}
-
-function EditionSetting({ game, edition }: { game: RegisteredGame; edition: EditionQuestion }) {
-  const [value, setValue] = useState(() => getEdition(game) ?? null)
-  return (
-    <Card>
-      <CardHeader>
-        <h2 className="text-lg font-semibold">{game.name}</h2>
-      </CardHeader>
-      <CardContent className="grid gap-3">
-        <Choice
-          legend={edition.question}
-          options={edition.options}
-          value={value}
-          onChange={(next) => {
-            setEdition(game, next)
-            setValue(next)
-          }}
-        />
-      </CardContent>
-    </Card>
   )
 }
 

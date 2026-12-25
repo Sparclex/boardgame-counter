@@ -1,4 +1,5 @@
-import Dexie, { type EntityTable } from 'dexie'
+import { captureException } from '@sentry/react'
+import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import type { Session } from '../core/session'
 
 export interface UndoEntry {
@@ -29,3 +30,66 @@ db.version(1).stores({
   undo: '++id, sessionId',
   drafts: 'sessionId',
 })
+
+/** Länger braucht selbst ein langsames Telefon nicht für ein einzelnes Spiel. */
+const PATIENCE_MS = 2000
+const CONNECTION_LOST = ['AbortError', 'DatabaseClosedError', 'TimeoutError']
+
+/** Der Speicher blieb auch nach einer neuen Verbindung stumm. */
+class StorageLostError extends Error {
+  override name = 'StorageLostError'
+}
+
+/**
+ * Führt `work` in einer Transaktion über alle Tabellen aus. Telefone kappen die Verbindung zur Datenbank im
+ * Hintergrund: Zugriffe brechen dann ab oder melden sich nie mehr. In beiden Fällen verbindet sich die App neu
+ * und versucht es ein zweites Mal. Der erste Versuch ist vorher abgebrochen, es wird also nichts doppelt geschrieben.
+ */
+export async function access<T>(mode: 'r' | 'rw', work: () => Promise<T>): Promise<T> {
+  try {
+    return await attempt(mode, work, PATIENCE_MS)
+  } catch (cause) {
+    if (!isConnectionLost(cause)) throw cause
+    captureException(cause)
+    db.close({ disableAutoOpen: false })
+  }
+  try {
+    // Lesen darf jetzt dauern: Tausend Spiele auf einem langsamen Gerät sind kein Hänger.
+    return await attempt(mode, work, mode === 'rw' ? PATIENCE_MS : undefined)
+  } catch (cause) {
+    // Eigener Name, weil liveQuery einen AbortError verschluckt und die Seite dann leer bliebe.
+    if (isConnectionLost(cause))
+      throw new StorageLostError('Der Speicher antwortet nicht. Lade die App neu.', { cause })
+    throw cause
+  }
+}
+
+/** Ein voller Speicher bricht die Transaktion ebenfalls ab; dagegen hilft keine neue Verbindung. */
+const isConnectionLost = (cause: unknown) =>
+  cause instanceof Error && CONNECTION_LOST.includes(cause.name) && !/quota/i.test(cause.message)
+
+function attempt<T>(mode: 'r' | 'rw', work: () => Promise<T>, patience?: number): Promise<T> {
+  let transaction: Transaction | null = null
+  let expired = false
+  const result = db.transaction(mode, db.tables, () => {
+    // Die Verbindung kam erst nach Ablauf der Frist zustande.
+    if (expired) throw new Dexie.AbortError()
+    transaction = Dexie.currentTransaction
+    return work()
+  })
+  if (patience === undefined) return result
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      expired = true
+      try {
+        transaction?.abort()
+      } catch (cause) {
+        // Schon abgeschlossen, nur die Rückmeldung fehlt: Ein zweiter Versuch könnte doppelt schreiben.
+        reject(new StorageLostError('Der Speicher antwortet nicht. Lade die App neu.', { cause }))
+        return
+      }
+      reject(new Dexie.TimeoutError('Die Datenbank antwortet nicht.'))
+    }, patience)
+    result.then(resolve, reject).finally(() => clearTimeout(timer))
+  })
+}

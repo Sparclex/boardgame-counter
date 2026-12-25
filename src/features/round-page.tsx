@@ -1,22 +1,23 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Page } from '../components/page'
 import { openSession, type OpenedSession } from '../core/open-session'
 import { getDraft, getSession } from '../data/sessions'
 import { registry } from '../games/registry'
+import { Loading } from './loading'
 import { NotFound } from './not-found'
 import { RoundForm } from './round-form'
+import { useSaved } from './use-saved'
 
 export function RoundPage() {
   const { sessionId = '', roundNumber } = useParams()
   const roundIndex = Number(roundNumber) - 1
-  const loaded = useLiveQuery(
+  const loaded = useSaved(
     async () => ({ session: await getSession(sessionId), draft: await getDraft(sessionId, roundIndex) }),
     [sessionId, roundIndex],
   )
 
-  if (!loaded) return null
+  if (!loaded) return <Loading />
   const { session, draft } = loaded
   if (!session || !Number.isInteger(roundIndex) || roundIndex < 0 || roundIndex > session.rounds.length) {
     return <NotFound />

@@ -26,6 +26,11 @@ test('Skull King: zehn Runden mit Bonus, Neustart, Korrektur und Undo', async ({
 
   // Runde 1: Eva fängt den Skull King und eine gelbe 14 → 20 + 10 + 40; Finn 0 → 10; Gina verfehlt 1 → −10
   await openRound(page, 1)
+  const value = (label: string) => page.getByRole('group', { name: label, exact: true }).getByRole('status')
+  for (const name of ['Eva', 'Finn', 'Gina']) await expect(value(`Ansage ${name}`)).toHaveText('0')
+  await page.getByRole('button', { name: 'Weiter zu den Stichen' }).click()
+  for (const name of ['Eva', 'Finn', 'Gina']) await expect(value(`Stiche ${name}`)).toHaveText('0')
+  await page.getByRole('button', { name: 'Ansagen ändern' }).click()
   await enterBids(page, { Eva: 1, Finn: 0, Gina: 1 })
 
   // Die Ansagen überleben einen Neustart mitten in der Runde.
@@ -138,6 +143,7 @@ test('Skull King fragt einmal nach den Karten; eine neue Wahl gilt nur für kün
   await expectTotals(page, { Eva: '70', Finn: '10' })
 
   await page.goto('/einstellungen')
+  await page.getByRole('link', { name: /^Spiele/ }).click()
   await expect(page.getByRole('radio', { name: 'Bis 13' })).toBeChecked()
   await page.getByRole('radio', { name: 'Bis 14' }).check()
   await page.reload()

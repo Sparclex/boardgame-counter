@@ -33,7 +33,7 @@ Die App berechnet Punkte immer aus den Runden und speichert sie nie.
 
 `inlineEntry` legt fest, wo die laufende Runde eingetragen wird: bei Tichu direkt auf der Punktetafel, bei Skull King und Wizard auf einer eigenen Seite. Die Tafel erhält die Maske als `currentRound`. Korrekturen früherer Runden laufen bei allen Spielen über `/spiel/:id/runde/:n`.
 
-`edition` ist eine Frage, die `/neu/:gameId` vor dem ersten Spiel stellt. `src/data/editions.ts` merkt sich die Antwort im `localStorage`, die Einstellungen zeigen sie an. Das Spiel übernimmt sie beim Start in die `config`; laufende Spiele ändern sich darum nie. Die Antwort ist nicht Teil des Backups.
+`edition` ist eine Frage, die `/neu/:gameId` vor dem ersten Spiel stellt. `src/data/editions.ts` merkt sich die Antwort im `localStorage`, die Einstellungen zeigen sie unter `/einstellungen/spiele` an. Das Spiel übernimmt sie beim Start in die `config`; laufende Spiele ändern sich darum nie. Die Antwort ist nicht Teil des Backups.
 
 Skull King und Wizard teilen sich die Bausteine für Spielstart, Ansagen und Punktetafel (`player-list-form`, `bid-tricks` und `bid-table` in `src/components/`). Sie kennen keine Regel; Punkte und Grenzen kommen vom Spiel.
 
@@ -48,6 +48,8 @@ Dexie-Datenbank `board-game-counter`:
 - `drafts`: die angefangene Runde je Spiel.
 
 `undo` und `drafts` sind nicht Teil des Backups. `addRound` verlangt die erwartete Rundenzahl und lehnt eine schon eingetragene Runde ab.
+
+Seiten lesen über `useSaved` (`src/features/use-saved.ts`), Schreibvorgänge laufen über `access` (`src/data/db.ts`). Telefone kappen die Verbindung zur Datenbank im Hintergrund. `liveQuery` verschluckt die daraus folgenden Fehler, und die Seite bliebe leer. `access` bricht deshalb nach 2 Sekunden ab, verbindet sich neu und versucht es noch einmal; Sentry erhält den Grund. Nur der Import läuft ohne Frist, weil er bei vielen Spielen länger dauert.
 
 Es gibt zwei Arten von Migrationen: Dexie-Versionen für Tabellen und Indizes (`src/data/db.ts`) und `schemaVersion` für den Inhalt (`src/core/migrations.ts`). Letztere laufen beim Lesen und beim Import.
 

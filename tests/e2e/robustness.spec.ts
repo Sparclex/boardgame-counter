@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { Page } from '@playwright/test'
 import { startServer } from '../../scripts/serve.mjs'
 import { skullKingSession } from '../../src/core/test-sessions'
 import { expect, test } from './fixtures'
@@ -98,6 +99,107 @@ test('voller Speicher: Die Meldung erscheint einmal, die Eingabe bleibt stehen',
     'Der Speicher des Geräts ist voll. Die Änderung wurde nicht gespeichert.',
   )
   await expect(page.getByRole('radio', { name: 'Doppelsieg' })).toBeChecked()
+})
+
+/**
+ * Telefone kappen die Verbindung zur Datenbank im Hintergrund. `abort`: Der nächste Zugriff bricht ab.
+ * `hang`: Er meldet sich nie mehr. Mit `times` trifft es mehrere Zugriffe nacheinander.
+ */
+async function loseConnection(page: Page, failure: 'abort' | 'hang', mode: 'readonly' | 'readwrite', times = 1) {
+  await page.evaluate(
+    ({ failure, mode, times }) => {
+      let left = times
+      // Jeder Zugriff der App beginnt mit get. Dexie bindet `transaction` beim Öffnen, dort griffe die Störung nicht.
+      // oxlint-disable-next-line typescript/unbound-method -- unten mit call aufgerufen
+      const original = IDBObjectStore.prototype.get
+      IDBObjectStore.prototype.get = function (key) {
+        const request = original.call(this, key)
+        if (this.transaction.mode !== mode || left === 0) return request
+        left -= 1
+        if (failure === 'abort') {
+          queueMicrotask(() => this.transaction.abort())
+          return request
+        }
+        // Die Transaktion bleibt offen und sperrt wie bei einem echten Hänger alle weiteren.
+        const spin = () => {
+          try {
+            this.count().addEventListener('success', spin)
+          } catch {
+            // Die App hat die Transaktion abgebrochen; WebKit meldet danach noch die letzte Anfrage.
+          }
+        }
+        spin()
+        return Object.defineProperty(request, 'onsuccess', { set: () => undefined })
+      }
+    },
+    { failure, mode, times },
+  )
+}
+
+for (const failure of ['abort', 'hang'] as const) {
+  test(`Datenbank ${failure}: Zurück zeigt die Punktetafel statt einer leeren Seite`, async ({ page }) => {
+    await startGame(page, 'Skull King', ['Eva', 'Finn', 'Gina'])
+    await openRound(page, 1)
+    await setStepper(page, 'Ansage Eva', 1)
+    await page.waitForTimeout(500)
+    await loseConnection(page, failure, 'readonly')
+    await page.goBack()
+    await expect(page.getByRole('region', { name: 'Punktetafel' })).toBeVisible()
+    // Die Seite hört nach der neuen Verbindung weiter auf Änderungen.
+    await openRound(page, 1)
+    await enterBids(page, { Eva: 1 })
+    await enterTricks(page, { Eva: 1 })
+    await saveRound(page)
+    await expectTotals(page, { Eva: '20', Finn: '10', Gina: '10' })
+    await page.getByRole('button', { name: /^Rückgängig/ }).click()
+    await expectTotals(page, { Eva: '0' })
+  })
+
+  test(`Datenbank ${failure}: Eine Korrektur wird trotzdem genau einmal gespeichert`, async ({ page }) => {
+    await startGame(page, 'Tichu', TEAMS)
+    await enterTichu(page, { firstOut: 'Anna' })
+    await saveRound(page)
+    for (const [first, totals] of [
+      ['Cleo', { A: '0', B: '200' }],
+      ['Anna', { A: '200', B: '0' }],
+    ] as const) {
+      await page.getByRole('button', { name: 'Runde 1 korrigieren' }).click()
+      await page.getByRole('button', { name: `${first}: Zuerst` }).click()
+      await page.waitForTimeout(500)
+      await loseConnection(page, failure, 'readwrite')
+      await saveRound(page)
+      await expectTotals(page, totals)
+    }
+    // Eine doppelt geschriebene Korrektur stünde zweimal im Rückgängig-Verlauf.
+    await page.getByRole('button', { name: 'Rückgängig: Runde 1 korrigiert' }).click()
+    await expectTotals(page, { A: '0', B: '200' })
+  })
+}
+
+test('Datenbank antwortet gar nicht mehr: Speichern meldet es und geht danach wieder', async ({ page }) => {
+  await startGame(page, 'Skull King', ['Eva', 'Finn', 'Gina'])
+  await openRound(page, 1)
+  await enterBids(page, { Eva: 1 })
+  await enterTricks(page, { Eva: 1 })
+  await page.waitForTimeout(500)
+  await loseConnection(page, 'hang', 'readwrite', 2)
+  const save = page.getByRole('button', { name: 'Runde speichern' })
+  await save.click()
+  await expect(page.getByRole('alert')).toContainText('Der Speicher antwortet nicht.')
+  await save.click()
+  await expectTotals(page, { Eva: '20', Finn: '10', Gina: '10' })
+})
+
+test('Datenbank antwortet beim Lesen gar nicht mehr: Die Seite bietet das Neuladen an', async ({ page }) => {
+  await startGame(page, 'Skull King', ['Eva', 'Finn', 'Gina'])
+  await openRound(page, 1)
+  await page.waitForTimeout(500)
+  await loseConnection(page, 'hang', 'readonly', 2)
+  await page.goBack()
+  await expect(page.getByText('Wird geladen …')).toBeVisible()
+  await page.waitForTimeout(2500)
+  await page.getByRole('button', { name: 'Neu laden' }).click()
+  await expect(page.getByRole('region', { name: 'Punktetafel' })).toBeVisible()
 })
 
 test('Ein Export mit 1000 grossen Spielen lässt sich wieder importieren', async ({ page, browser }) => {
