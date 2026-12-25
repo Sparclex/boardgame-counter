@@ -175,7 +175,8 @@ test('abgeschossener Browser: Die angefangene Runde ist nach dem Neustart ohne N
   await rm(profile, { recursive: true, force: true })
 })
 
-test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', async ({ page }) => {
+/** Liefert den Build aus und auf Wunsch eine neue Version davon. */
+async function serveUpdate() {
   const next = await mkdtemp(join(tmpdir(), 'punktezaehler-'))
   await cp('dist', next, { recursive: true })
   const html = await readFile(join(next, 'index.html'), 'utf8')
@@ -188,6 +189,21 @@ test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', as
   let root = 'dist'
   const server = await startServer(() => root)
   const origin = `http://localhost:${(server.address() as AddressInfo).port}`
+  return {
+    origin,
+    publish: () => {
+      root = next
+    },
+    close: async () => {
+      server.closeAllConnections()
+      server.close()
+      await rm(next, { recursive: true, force: true })
+    },
+  }
+}
+
+test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', async ({ page }) => {
+  const { origin, publish, close } = await serveUpdate()
   await page.goto(`${origin}/neu/tichu`)
   for (const [i, name] of TEAMS.entries()) await page.getByRole('textbox', { name: `Spieler ${i + 1}` }).fill(name)
   await page.getByRole('button', { name: 'Spiel starten' }).click()
@@ -196,7 +212,7 @@ test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', as
   await saveRound(page)
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
 
-  root = next
+  publish()
   await page.reload()
   const version = page.locator('html[data-version=neu]')
   await expect(page.getByText('Neue Version verfügbar')).toBeVisible()
@@ -204,7 +220,41 @@ test('Update: Die neue Version wartet auf Zustimmung und behält die Spiele', as
   await page.getByRole('button', { name: 'Aktualisieren' }).click()
   await expect(version).toHaveCount(1)
   await expectTotals(page, { A: '200', B: '0' })
-  server.closeAllConnections()
-  server.close()
-  await rm(next, { recursive: true, force: true })
+  await close()
+})
+
+test('Update: Aktualisieren wirkt auch in der ersten Sitzung ohne Service Worker', async ({ page, context }) => {
+  const { origin, publish, close } = await serveUpdate()
+  const other = await context.newPage()
+  // Ohne Neuladen läuft die erste Seite noch ohne Service Worker, die zweite mit.
+  for (const tab of [page, other]) {
+    await tab.goto(origin)
+    await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  }
+  publish()
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update()
+  })
+  for (const tab of [page, other]) await expect(tab.getByText('Neue Version verfügbar')).toBeVisible()
+  // Das erste Fenster aktiviert die neue Version und lädt neu, das andere folgt von selbst.
+  await page.getByRole('button', { name: 'Aktualisieren' }).click()
+  for (const tab of [page, other]) await expect(tab.locator('html[data-version=neu]')).toHaveCount(1)
+  await close()
+})
+
+test('Update: Ein Fenster ohne Service Worker holt eine schon aktive Version nach', async ({ page, context }) => {
+  const { origin, publish, close } = await serveUpdate()
+  await page.goto(origin)
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  const other = await context.newPage()
+  await other.goto(origin)
+  publish()
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update()
+  })
+  await other.getByRole('button', { name: 'Aktualisieren' }).click()
+  await expect(other.locator('html[data-version=neu]')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Aktualisieren' }).click()
+  await expect(page.locator('html[data-version=neu]')).toHaveCount(1)
+  await close()
 })
