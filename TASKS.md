@@ -47,7 +47,6 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 - Das Skull-King-Regelheft nennt keine Kartenzahl für Zusatzrunden; der Tisch gibt sie ein ([docs/RULES.md](docs/RULES.md)).
 - `npm audit` meldet 4 moderate Schwachstellen (`minimatch` über `workbox-build`). Sie betreffen den Build, nicht die ausgelieferte App.
 - Das JavaScript-Bündel misst mit Sentry rund 755 kB (245 kB gzip). Vite warnt ab 500 kB.
-- Ob Sentry die Source Maps von GitHub Pages lädt, zeigt sich erst nach dem Deployment.
 
 ## Kostenprotokoll
 
