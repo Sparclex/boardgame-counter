@@ -5,7 +5,7 @@ Stand: 17.12.2026 | Status: verbindliche MVP-Spezifikation
 Mobile-first, installierbare, vollständig offline nutzbare Board-Game-Punktezähler-PWA. MVP unterstützt **Tichu** und **Skull King**; **Wizard** kam am 24.12.2026 dazu. Weitere Spiele später als separate, intern registrierte Spielmodule. Kein Backend, keine Accounts, keine Cloud-Synchronisation, keine Store-Veröffentlichung im MVP.
 
 ## Technologiestack
-React + TypeScript + Vite+ (Vite 8, Vitest, Oxlint, Oxfmt); Tailwind CSS und Komponenten von shadcn/ui auf Base UI; Dexie/IndexedDB; Zod; Playwright; vite-plugin-pwa/Workbox; Git/GitHub; statisches Netlify-Hosting (`npm run build`, `dist`). Optional später Capacitor. Hermes Agent + DeepSeek V4.1 Flash als Entwicklungsworkflow.
+React + TypeScript + Vite+ (Vite 8, Vitest, Oxlint, Oxfmt); Tailwind CSS und Komponenten von shadcn/ui auf Base UI; Dexie/IndexedDB; Zod; Playwright; vite-plugin-pwa/Workbox; Git/GitHub; statisches Netlify-Hosting (`npm run build`, `dist`); Sentry für Fehlermeldungen (seit 25.12.2026). Optional später Capacitor. Hermes Agent + DeepSeek V4.1 Flash als Entwicklungsworkflow.
 
 ## Architekturentscheidung
 **Modularer Monolith, keine externe Plugin-Plattform.** Gemeinsamer Core für Spielkatalog, Sessions, Spieler, Persistenz, Backup, Navigation und UI; pro Spiel ein eigenständiges Modul für Regeln, Konfiguration, Eingabemaske, Validierung, Wertung und Spielende.
@@ -80,7 +80,7 @@ Quellen und Einzelheiten: [docs/RULES.md](docs/RULES.md)
 - Mindestens je ein kompletter Tichu- und Skull-King-Spielablauf E2E; Offline-Neustart, Korrektur/Undo, Import/Export mit gemischten Spielen.
 - Import unbekannter Regeln darf keine gespeicherten Sessions zerstören.
 - iOS Safari und Android Chrome manuell testen; Playwright Screenshots bei mobilen Viewports.
-- Statisches Hosting auf Netlify mit SPA-Rewrite; keine API-Keys im Client.
+- Statisches Hosting auf Netlify mit SPA-Rewrite; keine API-Keys im Client. Ausnahme ist die öffentliche Sentry-Adresse (DSN), mit der sich nur Fehler melden lassen. Meldungen enthalten keine Spielernamen.
 
 ## Später, nicht MVP
 Weitere Spiele, Benutzerprofile, Statistiken, Cloud-Sync, Multiplayer, optionale Skull-King-Regelvarianten, App-Store-Distribution mit Capacitor. Keine Generalisierung zu einem No-Code-Regel-Editor, keine Plugin-Marketplace-Infrastruktur.

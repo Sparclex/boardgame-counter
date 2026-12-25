@@ -1,4 +1,5 @@
-import { Component, type ReactNode } from 'react'
+import { captureReactException } from '@sentry/react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 
 /** Fängt auch Lesefehler der Datenbank ab, die useLiveQuery beim Rendern wirft. */
@@ -7,6 +8,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   static getDerivedStateFromError(error: Error) {
     return { error }
+  }
+
+  override componentDidCatch(error: Error, info: ErrorInfo) {
+    captureReactException(error, info)
   }
 
   override render() {

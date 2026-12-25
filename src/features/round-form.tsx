@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Problems } from '../components/problems'
 import type { OpenedSession } from '../core/open-session'
 import { addRound, saveDraft, updateRound } from '../data/sessions'
-import { describeError, useAction } from './use-action'
+import { reportFailure, useAction } from './use-action'
 
 interface RoundFormProps {
   opened: OpenedSession
@@ -19,7 +19,7 @@ export function RoundForm({ opened, roundIndex, isNew, draft, onSaved }: RoundFo
   const [draftError, setDraftError] = useState<string | null>(null)
   const onDraftChange = useCallback(
     (draft: unknown) => {
-      saveDraft(session.id, roundIndex, draft).catch((cause: unknown) => setDraftError(describeError(cause)))
+      saveDraft(session.id, roundIndex, draft).catch((cause: unknown) => setDraftError(reportFailure(cause)))
     },
     [session.id, roundIndex],
   )

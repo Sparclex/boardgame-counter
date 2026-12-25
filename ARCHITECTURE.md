@@ -63,6 +63,14 @@ Die Datei enthält `format`, `formatVersion`, `exportedAt` und alle Sessions sam
 
 GitHub Pages liefert die App unter `/boardgame-counter/` aus. Pfade im Code gehen von `import.meta.env.BASE_URL` aus. `404.html` ist eine Kopie von `index.html` und beantwortet Direktaufrufe. Die CSP aus `netlify.toml` gilt nur auf Netlify und in den E2E-Tests.
 
+## Fehlermeldungen
+
+`src/sentry.ts` meldet Fehler an das Projekt `boardgame-counter` der Sentry-Organisation `personal-hak`: Abstürze, unbehandelte Fehler und gescheiterte Schreibvorgänge. Eigene Meldungen wie «Das Spiel ist beendet.» und ein voller Speicher werden nicht gemeldet. Fehler ohne Netz warten in der IndexedDB `sentry-offline`.
+
+Aktiv ist Sentry nur im Build für GitHub Pages; Adresse und Version (Commit) setzt `.github/workflows/pages.yml`. Klicks werden nicht aufgezeichnet, weil die Beschriftungen Spielernamen enthalten. Fehlertexte dürfen darum ebenfalls keine Namen enthalten.
+
+`build:pages` veröffentlicht die Source Maps mit. Sentry lädt sie von der Website, deshalb braucht es kein Token.
+
 ## Offline und Updates
 
 Workbox legt alle Dateien des Builds in den Precache; Navigationen fallen auf `index.html` zurück. Eine neue Version wartet, bis der Nutzer «Aktualisieren» wählt.

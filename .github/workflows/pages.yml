@@ -30,6 +30,10 @@ jobs:
       - run: npx vp check
       - run: npm run test
       - run: npm run build:pages
+        env:
+          # Öffentlich: Mit dieser Adresse lassen sich nur Fehler melden.
+          VITE_SENTRY_DSN: https://bbcf89b3418037bd9f6cd67f11d2285c@o4509009069801472.ingest.de.sentry.io/4512661442396240
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

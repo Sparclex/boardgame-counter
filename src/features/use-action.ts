@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/react'
 import { useRef, useState } from 'react'
 
 /**
@@ -15,7 +16,7 @@ export function useAction() {
       await action()
       return true
     } catch (cause) {
-      setError(describeError(cause))
+      setError(reportFailure(cause))
       return false
     } finally {
       running.current = false
@@ -24,10 +25,13 @@ export function useAction() {
   return { run, error }
 }
 
-export function describeError(cause: unknown): string {
+/** Meldet unerwartete Fehler an Sentry und liefert den Text für die Anzeige. */
+export function reportFailure(cause: unknown): string {
   if (cause instanceof Error && /quota/i.test(`${cause.name} ${cause.message}`)) {
     return 'Der Speicher des Geräts ist voll. Die Änderung wurde nicht gespeichert.'
   }
+  // Eigene Meldungen wie «Das Spiel ist beendet.» sind schlichte Error; Dexie und der Browser setzen einen Namen.
+  if (!(cause instanceof Error) || cause.name !== 'Error') captureException(cause)
   const reason = cause instanceof Error ? cause.message : String(cause)
   return `Nicht gespeichert: ${reason}`
 }

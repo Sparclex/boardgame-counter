@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
-    "build:pages": "vp build --base=/boardgame-counter/ && cp dist/index.html dist/404.html",
+    "build:pages": "vp build --base=/boardgame-counter/ --sourcemap && cp dist/index.html dist/404.html",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "vp lint",
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@sentry/react": "^11.29.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dexie": "^4.4.7",

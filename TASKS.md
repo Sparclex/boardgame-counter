@@ -23,12 +23,13 @@ Nach jedem Schritt nachführen. Akzeptanzkriterien: [PRD.md](PRD.md).
 - [x] M19 Wizard, wahlweise mit den Sonderkarten der Jubiläumseditionen; Ansagen, Spielstart und Tafel teilen sich Skull King und Wizard
 - [x] M20 Wizard: Wolke direkt beim Spieler wählen, Bombe nicht mehr erfassen
 - [x] M21 «Aktualisieren» zeigt einen Ladezustand und lädt auch neu, wenn die Seite noch keinen Service Worker hat oder ein anderes Fenster schon aktualisiert hat
+- [x] M22 Sentry meldet Fehler der veröffentlichten App, ohne Spielernamen und auch nach einem Spiel ohne Netz
 
 **Nächste Aufgabe:** App auf einem iPhone und einem Android-Gerät von Hand prüfen (Release-Checkliste in [README.md](README.md)). Die App liegt unter https://sparclex.github.io/boardgame-counter/. Weitere Pushes und Deployments brauchen eine Freigabe.
 
 ## Testnachweis
 
-25.12.2026, Node 26.15, `npm run verify` mit dem Stand von M21. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
+25.12.2026, Node 26.15, alle Prüfungen mit dem Stand von M22; die E2E-Tests liefen gegen einen Build mit aktivem Sentry, dessen Meldungen die CSP sperrt. Die Einrichtung über `.agents/setup` nach gelöschtem `node_modules` und gelöschten Browsern wurde mit M10 geprüft.
 
 | Prüfung | Ergebnis |
 | --- | --- |
@@ -45,7 +46,8 @@ Die E2E-Tests laufen in Desktop-Engines mit emulierten Telefonen. Echte Geräte 
 - Die Titelbilder (`src/games/*/cover.webp`) stammen aus einem [Produktbild von Abacusspiele](https://abacusspiele.de/produkt/tichu) (Drachenkarte), dem [Schachtelbild von Schmidt Spiele](https://boardgamebliss.com/products/skull-king) und dem [Schachtelbild von Amigo](https://www.amigo-spiele.de/spiel/wizard). Die Motive sind urheberrechtlich geschützt; die Erlaubnis der Verlage ist noch zu klären.
 - Das Skull-King-Regelheft nennt keine Kartenzahl für Zusatzrunden; der Tisch gibt sie ein ([docs/RULES.md](docs/RULES.md)).
 - `npm audit` meldet 4 moderate Schwachstellen (`minimatch` über `workbox-build`). Sie betreffen den Build, nicht die ausgelieferte App.
-- Das JavaScript-Bündel misst rund 660 kB (212 kB gzip). Vite warnt ab 500 kB.
+- Das JavaScript-Bündel misst mit Sentry rund 755 kB (245 kB gzip). Vite warnt ab 500 kB.
+- Ob Sentry die Source Maps von GitHub Pages lädt, zeigt sich erst nach dem Deployment.
 
 ## Kostenprotokoll
 
